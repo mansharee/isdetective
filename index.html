@@ -192,11 +192,11 @@
                 <i class="fa-solid fa-book-open-reader text-4xl opacity-80"></i>
             </div>
 
-            <!-- Teacher Admin Button -->
+            <!-- Teacher Admin Button (ซ่อนเป็นไอคอนเล็กๆ จางๆ) -->
             <div class="flex items-center justify-between mb-3">
                 <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">รายการตอนทั้งหมด</p>
-                <button onclick="openAdminPanel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-sm transition active:scale-95">
-                    <i class="fa-solid fa-gear"></i> โหมดคุณครู (จัดการตอน)
+                <button onclick="openTeacherPinModal()" title="สำหรับคุณครู" class="w-7 h-7 rounded-full text-slate-300 hover:text-slate-600 hover:bg-slate-200/60 flex items-center justify-center transition">
+                    <i class="fa-solid fa-lock text-[11px]"></i>
                 </button>
             </div>
 
@@ -205,226 +205,189 @@
         </section>
 
         <!-- ========================================================= -->
-        <!-- SCREEN 1.7: หน้าจัดการหลังบ้าน (Teacher Admin Panel) -->
+        <!-- SCREEN 1.6: หน้าอ่านเว็บตูนแนวตั้ง (Webtoon Reader Screen) -->
+        <!-- ========================================================= -->
+        <section id="webtoon-reader-screen" class="hidden flex-1 flex flex-col p-4 overflow-y-auto bg-slate-100 pb-24">
+            <div class="bg-white rounded-2xl p-3.5 mb-3 shadow-sm border border-slate-200 flex items-center justify-between">
+                <h3 id="reader-title" class="font-display font-bold text-slate-800 text-sm leading-snug pr-2"></h3>
+                <span id="reader-page-count" class="text-[11px] font-bold bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full flex-shrink-0"></span>
+            </div>
+
+            <!-- Webtoon Panels (Filled dynamically) -->
+            <div id="webtoon-panels-container" class="space-y-3"></div>
+
+            <!-- End of Episode Quiz -->
+            <div class="mt-5 bg-white rounded-3xl p-5 border-2 border-amber-200 shadow-sm">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-circle-question"></i>
+                    </span>
+                    <h4 class="font-display font-bold text-slate-800 text-sm">คำถามท้ายตอน (Reading Check)</h4>
+                </div>
+                <p id="webtoon-quiz-question" class="text-xs sm:text-sm text-slate-700 leading-relaxed mb-3"></p>
+                <div id="webtoon-quiz-choices" class="space-y-2"></div>
+                <div id="webtoon-quiz-feedback" class="hidden mt-3 p-3 rounded-xl text-xs font-semibold"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 1.7: โหมดคุณครู (Admin Panel Screen) -->
         <!-- ========================================================= -->
         <section id="admin-screen" class="hidden flex-1 flex flex-col p-5 overflow-y-auto bg-slate-50 pb-24">
             <div class="bg-slate-800 text-white rounded-2xl p-4 mb-4 flex items-center gap-3 shadow-md">
-                <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center text-lg flex-shrink-0">
-                    <i class="fa-solid fa-sliders"></i>
+                <div class="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center text-lg flex-shrink-0">
+                    <i class="fa-solid fa-user-gear"></i>
                 </div>
                 <div>
-                    <h2 class="font-display font-bold text-base">ระบบหลังบ้าน (โหมดคุณครู)</h2>
-                    <p class="text-[11px] text-slate-300">เพิ่มหรือลบตอนเว็บตูนได้เองโดยไม่ต้องแก้โค้ด</p>
+                    <h3 class="font-display font-bold text-sm">โหมดคุณครู (จัดการคลังเว็บตูน)</h3>
+                    <p class="text-[11px] text-slate-300">เพิ่มตอนใหม่หรือลบตอนได้โดยไม่ต้องแก้โค้ด</p>
                 </div>
             </div>
 
             <!-- Add New Episode Form -->
-            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 mb-5">
-                <h3 class="font-display font-bold text-slate-800 text-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-plus-circle text-emerald-500"></i> เพิ่มตอนเว็บตูนใหม่
-                </h3>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3 mb-5">
+                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus-circle text-brand-500"></i> เพิ่มตอนเว็บตูนใหม่
+                </h4>
+                <div id="admin-msg" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อตอน *</label>
-                    <input id="admin-title" type="text" placeholder="เช่น ตอนที่ 3: จับโป๊ะข่าวปลอมในกลุ่มแชท" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">ชื่อตอน *</label>
+                    <input id="admin-title" type="text" placeholder="เช่น ตอนที่ 3: จับโป๊ะคลิป AI" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">ระดับความยาก</label>
-                        <select id="admin-level" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">ระดับ</label>
+                        <select id="admin-level" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
                             <option value="ระดับต้น">ระดับต้น</option>
                             <option value="ระดับกลาง">ระดับกลาง</option>
                             <option value="ระดับสูง">ระดับสูง</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">คำโปรยสั้นๆ</label>
-                        <input id="admin-subtitle" type="text" placeholder="สรุปสั้นๆ 1 บรรทัด" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">คำโปรยสั้นๆ</label>
+                        <input id="admin-subtitle" type="text" placeholder="เรื่องย่อ..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">เนื้อหาการ์ตูน (1 บรรทัด = 1 หน้า) *</label>
-                    <textarea id="admin-pages" rows="4" placeholder="ต้นกล้า: เจอข่าวแปลกๆ ในเน็ตอีกแล้ว!&#10;มะลิ: ลองเช็กแหล่งที่มาก่อนแชร์นะ&#10;ครูปอน: เยี่ยมมาก! ต้องตรวจสอบก่อนเชื่อเสมอ" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
-                    <p class="text-[10px] text-slate-400 mt-1">* ใส่ชื่อคนพูดตามด้วยเครื่องหมาย : ได้ เช่น <code>มะลิ: ข้อความ...</code></p>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">เนื้อหาแต่ละหน้า (1 บรรทัด = 1 หน้า) *</label>
+                    <textarea id="admin-pages" rows="3" placeholder="ต้นกล้า: ข้อความหน้าที่ 1&#10;มะลิ: ข้อความหน้าที่ 2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
                 </div>
-                <div class="pt-2 border-t border-slate-100 space-y-2">
-                    <label class="block text-xs font-semibold text-slate-600">คำถามท้ายตอน (Reading Checkpoint) *</label>
-                    <input id="admin-quiz-q" type="text" placeholder="เช่น จากเรื่องนี้ควรทำอย่างไรเมื่อเจอข่าวแปลกๆ?" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <input id="admin-quiz-c0" type="text" placeholder="ตัวเลือกที่ 1 (คำตอบที่ถูก)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                    <input id="admin-quiz-c1" type="text" placeholder="ตัวเลือกที่ 2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                    <input id="admin-quiz-exp" type="text" placeholder="คำอธิบายเฉลยสั้นๆ" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <div class="border-t border-slate-100 pt-2 space-y-2">
+                    <label class="block text-[11px] font-bold text-slate-600">คำถามท้ายตอน *</label>
+                    <input id="admin-quiz-q" type="text" placeholder="คำถามวัดความเข้าใจ..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input id="admin-quiz-c0" type="text" placeholder="ตัวเลือกที่ถูกต้อง *" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/40 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input id="admin-quiz-c1" type="text" placeholder="ตัวเลือกหลอก *" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input id="admin-quiz-exp" type="text" placeholder="คำอธิบายเฉลย (ไม่บังคับ)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
                 </div>
-                <div id="admin-msg" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
-                <button onclick="saveNewEpisode()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm shadow-md transition active:scale-[0.98]">
-                    <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกตอนใหม่ลงคลังเว็บตูน
+                <button onclick="saveNewEpisode()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกตอนใหม่
                 </button>
             </div>
 
-            <!-- Manage Existing Episodes -->
-            <div class="space-y-2">
-                <h3 class="font-display font-bold text-slate-700 text-xs uppercase tracking-wider">จัดการตอนที่มีอยู่</h3>
-                <div id="admin-episode-list" class="space-y-2"></div>
-            </div>
+            <!-- Existing Episodes List -->
+            <h4 class="font-bold text-slate-600 text-xs uppercase tracking-wider mb-2">รายการตอนในระบบ</h4>
+            <div id="admin-episode-list" class="space-y-2"></div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- SCREEN 1.6: หน้าอ่านเว็บตูนแนวตั้ง (Webtoon Reader) -->
+        <!-- SCREEN 2: หน้าเลือกระดับความยาก (Level Select Screen) -->
         <!-- ========================================================= -->
-        <section id="webtoon-reader-screen" class="hidden flex-1 flex flex-col overflow-y-auto bg-slate-900 pb-24">
-            <!-- Reader Top Progress -->
-            <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md text-white px-4 py-2.5 flex items-center justify-between border-b border-slate-800">
-                <span id="reader-title" class="text-xs font-bold truncate pr-2">ชื่อเรื่อง</span>
-                <span id="reader-page-count" class="text-[11px] text-amber-400 font-semibold flex-shrink-0">12 หน้า</span>
-            </div>
-
-            <!-- Vertical Comic Panels -->
-            <div id="webtoon-panels-container" class="flex flex-col gap-3 p-3 max-w-full"></div>
-
-            <!-- End-of-Episode Reading Checkpoint Quiz -->
-            <div id="webtoon-quiz-container" class="mx-3 mt-4 mb-6 bg-white rounded-3xl p-5 shadow-xl border-2 border-amber-400">
-                <div class="flex items-center gap-2 mb-2">
-                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
-                        <i class="fa-solid fa-circle-question"></i>
-                    </span>
-                    <div>
-                        <p class="text-xs font-bold text-amber-700">Reading Checkpoint</p>
-                        <h3 class="font-display font-bold text-slate-900 text-sm">คำถามท้ายตอน (ตอบถูกได้ +1 ดาว!)</h3>
-                    </div>
-                </div>
-                <p id="webtoon-quiz-question" class="text-sm font-medium text-slate-800 mt-2 mb-3 leading-relaxed"></p>
-                <div id="webtoon-quiz-choices" class="space-y-2"></div>
-                <div id="webtoon-quiz-feedback" class="hidden mt-3 p-3 rounded-xl text-xs font-medium"></div>
-            </div>
-        </section>
-
-        <!-- ========================================================= -->
-        <!-- SCREEN 2: หน้าเลือกระดับความยาก (Level Selection Screen) -->
-        <!-- ========================================================= -->
-        <section id="level-screen" class="hidden flex-1 flex flex-col p-5 overflow-y-auto bg-slate-50 pb-20">
-            <!-- Mascot Banner -->
-            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm mb-4 flex items-center gap-3">
-                <div id="level-mascot-slot" class="w-16 h-16 flex-shrink-0"></div>
+        <section id="level-screen" class="hidden flex-1 flex flex-col p-5 overflow-y-auto bg-slate-50 pb-24">
+            <div class="flex items-center gap-3 bg-white rounded-3xl p-4 border border-slate-100 shadow-sm mb-4">
+                <div id="level-mascot-slot" class="w-20 h-20 flex-shrink-0"></div>
                 <div>
-                    <h2 class="font-display font-bold text-slate-900 text-base">เลือกระดับภารกิจของคุณ</h2>
-                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                        เริ่มจากระดับต้นแล้วไต่ไปจนถึงยอดนักสืบข่าวกันเลย!
-                    </p>
+                    <p class="text-[11px] font-bold text-brand-600 uppercase">Fact-Check Game</p>
+                    <h2 class="font-display font-bold text-lg text-slate-900">เลือกระดับภารกิจ</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 leading-snug">ผ่านให้ครบทั้ง 3 ระดับ เพื่อสะสมดาว 9 ดวงเต็ม!</p>
                 </div>
             </div>
 
-            <!-- Level Cards Container (Filled dynamically by JS) -->
+            <!-- Level Cards (Filled dynamically) -->
             <div id="level-cards-container" class="space-y-3"></div>
         </section>
 
         <!-- ========================================================= -->
         <!-- SCREEN 3: หน้าเล่นเกมจับผิดข่าว (Game Screen) -->
         <!-- ========================================================= -->
-        <section id="game-screen" class="hidden flex-1 flex flex-col pb-24 overflow-y-auto bg-slate-50">
-            <!-- Mission Badge -->
-            <div class="px-4 pt-4 pb-2 flex items-center justify-between">
-                <span id="mission-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
-                    <i class="fa-solid fa-folder-open"></i> แฟ้มคดี
-                </span>
+        <section id="game-screen" class="hidden flex-1 flex flex-col p-4 overflow-y-auto bg-slate-50 pb-24">
+            <div class="mb-3 flex items-center justify-between">
+                <span id="mission-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700"></span>
             </div>
 
             <!-- Mock Social Media Post Card -->
-            <div class="px-4">
-                <article class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-                    <!-- Post Header -->
-                    <div class="p-4 flex items-center gap-3">
-                        <div id="post-avatar" class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-sm flex-shrink-0 bg-rose-500">
-                            <i class="fa-solid fa-gift"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-1.5">
-                                <h3 id="post-author" class="font-bold text-sm text-slate-900 truncate">ชื่อผู้โพสต์</h3>
-                                <i id="post-verified" class="hidden fa-solid fa-circle-check text-blue-500 text-xs flex-shrink-0" title="บัญชีทางการ"></i>
-                            </div>
-                            <p id="post-meta" class="text-[11px] text-slate-400">เวลาโพสต์</p>
-                        </div>
-                    </div>
-
-                    <!-- Post Content -->
-                    <div class="px-4 pb-3 space-y-1.5">
-                        <h4 id="post-headline" class="font-display font-bold text-base text-slate-900 leading-snug"></h4>
-                        <p id="post-body" class="text-sm text-slate-600 leading-relaxed"></p>
-                    </div>
-
-                    <!-- Post Visual Box -->
-                    <div id="post-visual" class="mx-4 mb-3 rounded-2xl p-4 flex items-center gap-3.5 border"></div>
-
-                    <!-- Engagement Stats -->
-                    <div class="px-4 py-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <article class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden mb-3">
+                <div class="p-4 flex items-center gap-3">
+                    <div id="post-avatar" class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-sm flex-shrink-0"></div>
+                    <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
-                            <span class="inline-flex -space-x-1">
-                                <span class="w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-thumbs-up"></i></span>
-                                <span class="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-heart"></i></span>
-                            </span>
-                            <span id="post-likes">0</span>
+                            <p id="post-author" class="font-bold text-sm text-slate-900 truncate"></p>
+                            <i id="post-verified" class="hidden fa-solid fa-circle-check text-blue-500 text-xs flex-shrink-0"></i>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <span id="post-comments">0 ความคิดเห็น</span>
-                            <span id="post-shares" class="font-semibold text-slate-600">0 แชร์</span>
-                        </div>
+                        <p id="post-meta" class="text-[11px] text-slate-400 truncate"></p>
                     </div>
+                </div>
 
-                    <!-- Inspect Clue Button with Detective IS -->
-                    <div class="px-4 pb-4 pt-1">
-                        <button id="clue-btn" onclick="toggleClue()" class="clue-pulse w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                            <i class="fa-solid fa-magnifying-glass-plus text-amber-600"></i>
-                            <span id="clue-btn-text">ให้ “นักสืบไอเอส” ช่วยส่องเบาะแส</span>
-                        </button>
+                <div class="px-4 pb-3 space-y-1.5">
+                    <h3 id="post-headline" class="font-display font-bold text-slate-900 text-sm sm:text-base leading-snug"></h3>
+                    <p id="post-body" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+                </div>
 
-                        <!-- Clue Reveal Box -->
-                        <div id="clue-box" class="hidden mt-3 p-3.5 rounded-2xl bg-amber-50/95 border-2 border-dashed border-amber-300 text-sm text-amber-950 animate-pop">
-                            <div class="flex items-start gap-2.5">
-                                <div id="clue-mascot-slot" class="w-12 h-12 flex-shrink-0 -mt-1"></div>
-                                <div class="flex-1 min-w-0">
-                                    <p class="font-bold text-xs text-amber-800 mb-1">เบาะแสจากนักสืบไอเอส:</p>
-                                    <ul id="clue-list" class="space-y-1 text-xs leading-relaxed text-amber-950 list-disc pl-4"></ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </article>
+                <div id="post-visual" class="mx-4 mb-3 rounded-2xl p-4 flex items-center gap-3.5 border"></div>
+
+                <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                    <span><i class="fa-solid fa-thumbs-up text-brand-500 mr-1"></i> <span id="post-likes">0</span></span>
+                    <span id="post-comments">0 ความคิดเห็น</span>
+                    <span id="post-shares">0 แชร์</span>
+                </div>
+            </article>
+
+            <!-- Clue Button & Box -->
+            <button id="clue-btn" onclick="toggleClue()" class="clue-pulse w-full py-2.5 px-4 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold flex items-center justify-center gap-2 transition mb-3">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span id="clue-btn-text">ให้ “นักสืบไอเอส” ช่วยส่องเบาะแส</span>
+            </button>
+
+            <div id="clue-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-4 flex items-start gap-3">
+                <div id="clue-mascot-slot" class="w-14 h-14 flex-shrink-0"></div>
+                <div class="text-xs text-amber-900">
+                    <p class="font-bold mb-1">เบาะแสจากนักสืบไอเอส:</p>
+                    <ul id="clue-list" class="list-disc pl-4 space-y-1 leading-relaxed"></ul>
+                </div>
             </div>
 
-            <!-- Multiple Choice Action Buttons -->
-            <div class="px-4 mt-4 space-y-2.5">
-                <p class="text-center text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
-                    คุณจะตัดสินใจอย่างไรกับโพสต์นี้?
-                </p>
-
-                <button onclick="submitAnswer('reliable')" class="decision-btn w-full p-3.5 rounded-2xl bg-white hover:bg-emerald-50 border-2 border-emerald-200 hover:border-emerald-400 active:scale-[0.98] transition flex items-center gap-3 text-left shadow-sm">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg flex-shrink-0">
-                        <i class="fa-solid fa-circle-check"></i>
-                    </div>
-                    <div>
-                        <p class="font-bold text-emerald-800 text-sm">น่าเชื่อถือ (แชร์ต่อได้)</p>
-                        <p class="text-xs text-slate-500">มีหลักฐานและแหล่งอ้างอิงที่ตรวจสอบได้</p>
-                    </div>
+            <!-- Answer Buttons -->
+            <p class="text-center text-xs font-bold text-slate-500 mb-2">คุณคิดว่าโพสต์นี้เป็นอย่างไร?</p>
+            <div class="grid grid-cols-1 gap-2">
+                <button onclick="submitAnswer('reliable')" class="w-full py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-check"></i> น่าเชื่อถือ (แชร์ต่อได้)
                 </button>
-
-                <button onclick="submitAnswer('suspicious')" class="decision-btn w-full p-3.5 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-200 hover:border-amber-400 active:scale-[0.98] transition flex items-center gap-3 text-left shadow-sm">
-                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg flex-shrink-0">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                    </div>
-                    <div>
-                        <p class="font-bold text-amber-800 text-sm">สงสัย / หยุดคิดก่อน (ต้องตรวจสอบเพิ่ม)</p>
-                        <p class="text-xs text-slate-500">อาจเป็นโฆษณาแฝง อคติ หรือข้อมูลไม่ครบถ้วน</p>
-                    </div>
+                <button onclick="submitAnswer('suspicious')" class="w-full py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i> สงสัย / หยุดคิดก่อน (ต้องเช็กเพิ่ม)
                 </button>
-
-                <button onclick="submitAnswer('fake')" class="decision-btn w-full p-3.5 rounded-2xl bg-white hover:bg-rose-50 border-2 border-rose-200 hover:border-rose-400 active:scale-[0.98] transition flex items-center gap-3 text-left shadow-sm">
-                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg flex-shrink-0">
-                        <i class="fa-solid fa-ban"></i>
-                    </div>
-                    <div>
-                        <p class="font-bold text-rose-800 text-sm">ข่าวปลอม / หลอกลวง (ไม่ควรแชร์)</p>
-                        <p class="text-xs text-slate-500">คลิกเบต แจกของปลอม หรือบิดเบือนข้อเท็จจริง</p>
-                    </div>
+                <button onclick="submitAnswer('fake')" class="w-full py-3 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-ban"></i> ข่าวปลอม / หลอกลวง (ไม่ควรแชร์)
                 </button>
             </div>
         </section>
+
+        <!-- ========================================================= -->
+        <!-- TEACHER PIN MODAL (กล่องกรอกรหัสผ่านก่อนเข้าโหมดคุณครู) -->
+        <!-- ========================================================= -->
+        <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="w-full max-w-[300px] bg-white rounded-3xl p-5 shadow-2xl animate-pop text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl mx-auto mb-2">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h3 class="font-display font-bold text-slate-800 text-base">เฉพาะคุณครู</h3>
+                <p class="text-xs text-slate-500 mt-0.5 mb-3">กรุณากรอกรหัสผ่านเพื่อเข้าโหมดจัดการ</p>
+                <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') verifyTeacherPin()" class="w-full text-center tracking-widest text-lg font-bold px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 mb-2">
+                <p id="pin-error" class="hidden text-xs font-semibold text-rose-500 mb-2">รหัสผ่านไม่ถูกต้อง</p>
+                <div class="grid grid-cols-2 gap-2 mt-2">
+                    <button onclick="closeTeacherPinModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">ยกเลิก</button>
+                    <button onclick="verifyTeacherPin()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">ยืนยัน</button>
+                </div>
+            </div>
+        </div>
 
         <!-- ========================================================= -->
         <!-- FEEDBACK MODAL (Instant Feedback with Mascot Expression) -->
@@ -977,6 +940,10 @@
             return (progressData.beginner || 0) + (progressData.intermediate || 0) + (progressData.advanced || 0);
         }
 
+        function saveProgress() {
+            localStorage.setItem('detective_is_progress', JSON.stringify(progressData));
+        }
+
         function getCompletedLevelsCount() {
             let count = 0;
             if ((progressData.beginner || 0) > 0) count++;
@@ -1071,12 +1038,17 @@
 
             const panelsContainer = document.getElementById('webtoon-panels-container');
             panelsContainer.innerHTML = wt.pages.map(p => `
-                <div class="${p.bg} rounded-2xl p-4 border-2 border-white shadow-md">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[10px] font-bold bg-slate-800 text-white px-2 py-0.5 rounded-full">หน้า ${p.num}</span>
-                        <span class="text-xs font-bold text-slate-700">${p.speaker}</span>
-                    </div>
-                    <p class="text-sm text-slate-800 leading-relaxed font-medium">${p.text}</p>
+                <div class="${p.bg || 'bg-white'} rounded-2xl overflow-hidden border-2 border-white shadow-md">
+                    ${p.img
+                        ? `<img src="${p.img}" alt="หน้า ${p.num}" loading="lazy" class="w-full h-auto block" onerror="this.outerHTML='<div class=\\'p-4 text-center text-xs text-rose-500\\'>ไม่พบรูปภาพ: ${p.img}</div>'">`
+                        : `<div class="p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] font-bold bg-slate-800 text-white px-2 py-0.5 rounded-full">หน้า ${p.num}</span>
+                                <span class="text-xs font-bold text-slate-700">${p.speaker || ''}</span>
+                            </div>
+                            <p class="text-sm text-slate-800 leading-relaxed font-medium">${p.text || ''}</p>
+                        </div>`
+                    }
                 </div>
             `).join('');
 
@@ -1133,8 +1105,34 @@
         }
 
         // =========================================================
-        // ADMIN PANEL FUNCTIONS (เพิ่ม/ลบตอนเว็บตูน)
+        // ADMIN PANEL FUNCTIONS (เพิ่ม/ลบตอนเว็บตูน + ล็อกรหัสผ่าน)
         // =========================================================
+        const TEACHER_PIN = '1234'; // คุณครูสามารถเปลี่ยนรหัสผ่านตรงนี้ได้เลย
+
+        function openTeacherPinModal() {
+            const modal = document.getElementById('pin-modal');
+            const input = document.getElementById('pin-input');
+            const err = document.getElementById('pin-error');
+            input.value = '';
+            err.classList.add('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closeTeacherPinModal() {
+            document.getElementById('pin-modal').classList.add('hidden');
+        }
+
+        function verifyTeacherPin() {
+            const input = document.getElementById('pin-input').value.trim();
+            if (input === TEACHER_PIN) {
+                closeTeacherPinModal();
+                openAdminPanel();
+            } else {
+                document.getElementById('pin-error').classList.remove('hidden');
+            }
+        }
+
         function openAdminPanel() {
             hideAllScreens();
             appHeader.classList.remove('hidden');
