@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>นักสืบข่าวจิ๋ว - ภารกิจนักสืบไอเอส (Fact-Check Detective)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Kanit & Prompt สำหรับภาษาไทยที่อ่านง่ายและทันสมัย -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Kanit', 'sans-serif'],
+                        display: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        detective: {
+                            amber: '#f59e0b',
+                            teal: '#14b8a6',
+                            rose: '#f43f5e',
+                        }
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 2.2s infinite',
+                        'pop': 'pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'slide-up': 'slideUp 0.35s ease-out forwards',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(0.9)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(135deg, #e0e7ff 0%, #ecfeff 45%, #fef3c7 100%);
+            min-height: 100vh;
+        }
+        .app-shell {
+            box-shadow: 0 25px 50px -12px rgba(79, 70, 229, 0.2);
+        }
+        .clue-pulse {
+            animation: clueGlow 2s infinite;
+        }
+        @keyframes clueGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+            50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+        }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-0 sm:p-4 md:p-6 font-sans text-slate-800">
+
+    <!-- Mobile-First App Container -->
+    <main id="app-container" class="app-shell relative w-full max-w-[440px] min-h-screen sm:min-h-[820px] sm:max-h-[92vh] bg-white sm:rounded-[32px] overflow-hidden flex flex-col">
+
+        <!-- Shared Top Header (แสดงในหน้าเลือกระดับ และหน้าเล่นเกม) -->
+        <header id="app-header" class="hidden sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <button id="header-back-btn" onclick="handleHeaderBack()" title="ย้อนกลับ" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition active:scale-95">
+                    <i class="fa-solid fa-arrow-left text-sm"></i>
+                </button>
+                <div>
+                    <p id="header-subtitle" class="text-[11px] font-medium text-slate-400 leading-none">ภารกิจนักสืบไอเอส</p>
+                    <p id="header-title" class="text-sm font-bold text-brand-600">เลือกระดับความยาก</p>
+                </div>
+            </div>
+
+            <!-- Score / Stars Pill -->
+            <div id="header-stat-pill" class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-full">
+                <i class="fa-solid fa-star text-amber-500 text-sm"></i>
+                <span id="header-stat-value" class="text-sm font-bold text-amber-700">0</span>
+                <span id="header-stat-unit" class="text-xs text-amber-600">ดวง</span>
+            </div>
+        </header>
+
+        <!-- Progress Bar (แสดงเฉพาะหน้าเล่นเกม) -->
+        <div id="progress-bar-container" class="hidden w-full bg-slate-100 h-1.5">
+            <div id="progress-bar" class="bg-gradient-to-r from-brand-500 via-teal-400 to-amber-400 h-1.5 transition-all duration-500" style="width: 33%;"></div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 1: หน้าแรก (Welcome Screen) -->
+        <!-- ========================================================= -->
+        <section id="home-screen" class="flex-1 flex flex-col justify-between p-6 overflow-y-auto">
+            <div class="flex flex-col items-center text-center mt-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-50 text-brand-600 text-xs font-semibold mb-3 border border-brand-100">
+                    <i class="fa-solid fa-shield-halved"></i> Reading & Media Literacy Game
+                </span>
+
+                <!-- Hero Mascot: นักสืบไอเอส (Detective IS) -->
+                <div id="home-mascot-slot" class="w-48 h-48 mb-1 animate-float flex items-center justify-center"></div>
+
+                <!-- Speech Bubble from Detective IS -->
+                <div class="relative bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2 mb-4 max-w-[300px] shadow-sm">
+                    <p class="text-xs text-amber-900 font-medium leading-relaxed">
+                        “สวัสดี! เราคือ <b>นักสืบไอเอส (Detective IS)</b> พร้อมมาช่วยจับโป๊ะข่าวปลอมกับเพื่อนๆ แล้ว!”
+                    </p>
+                </div>
+
+                <h1 class="font-display text-3xl font-bold text-slate-900 tracking-tight">
+                    นักสืบข่าวจิ๋ว
+                </h1>
+                <p class="text-sm font-semibold text-brand-600 mb-2">Fact-Check Detective</p>
+                <p class="text-sm text-slate-600 leading-relaxed max-w-[310px]">
+                    ฝึกสกิลการอ่านจับใจความ แยกข้อเท็จจริง และรู้เท่าทันสื่อ ครบทั้ง <b>3 ระดับความยาก</b>!
+                </p>
+            </div>
+
+            <!-- Overall Progress Summary Card -->
+            <div class="my-5 bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 text-white flex items-center justify-center text-lg shadow-md">
+                            <i class="fa-solid fa-award"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500 font-medium">ดาวสะสมทั้งหมด</p>
+                            <p id="home-total-stars" class="text-base font-bold text-slate-800">0 / 9 ดวง</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-500">ระดับที่ผ่านแล้ว</p>
+                        <p id="home-completed-levels" class="text-lg font-bold text-emerald-600">0 / 3</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main CTA Button -->
+            <div class="space-y-2.5 mb-2">
+                <div class="grid grid-cols-1 gap-2.5">
+                    <button onclick="openWebtoonLibrary()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 active:scale-[0.98] text-white font-display font-bold text-base shadow-lg shadow-amber-500/30 transition flex items-center justify-between">
+                        <span class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-book-open text-lg"></i>
+                            อ่านเว็บตูนนักสืบ IS
+                        </span>
+                        <span class="text-[10px] font-bold bg-white/25 px-2.5 py-0.5 rounded-full">NEW!</span>
+                    </button>
+                    <button onclick="openLevelSelect()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 active:scale-[0.98] text-white font-display font-bold text-base shadow-lg shadow-brand-500/30 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        เล่นเกมจับผิดข่าว (3 ระดับ)
+                    </button>
+                </div>
+                <p class="text-center text-xs text-slate-400">
+                    มีทั้งคลังเว็บตูนอ่านเพลิน • และ 9 สถานการณ์จำลองจับผิดข่าว
+                </p>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 1.5: คลังเว็บตูน (Webtoon Library) -->
+        <!-- ========================================================= -->
+        <section id="webtoon-library-screen" class="hidden flex-1 flex flex-col p-5 overflow-y-auto bg-slate-50 pb-20">
+            <!-- Banner -->
+            <div class="bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl p-4 text-white shadow-md mb-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold bg-white/25 px-2 py-0.5 rounded-full uppercase">Detective IS Comic</span>
+                    <h2 class="font-display font-bold text-lg mt-1">คลังเว็บตูนนักสืบ IS</h2>
+                    <p class="text-xs text-amber-50 mt-0.5">อ่านการ์ตูนแนวตั้งจบตอน แล้วตอบคำถามเก็บดาว!</p>
+                </div>
+                <i class="fa-solid fa-book-open-reader text-4xl opacity-80"></i>
+            </div>
+
+            <!-- Teacher Admin Button -->
+            <div class="flex items-center justify-between mb-3">
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider">รายการตอนทั้งหมด</p>
+                <button onclick="openAdminPanel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-sm transition active:scale-95">
+                    <i class="fa-solid fa-gear"></i> โหมดคุณครู (จัดการตอน)
+                </button>
+            </div>
+
+            <!-- List of Webtoons (Filled dynamically) -->
+            <div id="webtoon-list-container" class="space-y-3.5"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 1.7: หน้าจัดการหลังบ้าน (Teacher Admin Panel) -->
+        <!-- ========================================================= -->
+        <section id="admin-screen" class="hidden flex-1 flex flex-col p-5 overflow-y-auto bg-slate-50 pb-24">
+            <div class="bg-slate-800 text-white rounded-2xl p-4 mb-4 flex items-center gap-3 shadow-md">
+                <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center text-lg flex-shrink-0">
+                    <i class="fa-solid fa-sliders"></i>
+                </div>
+                <div>
+                    <h2 class="font-display font-bold text-base">ระบบหลังบ้าน (โหมดคุณครู)</h2>
+                    <p class="text-[11px] text-slate-300">เพิ่มหรือลบตอนเว็บตูนได้เองโดยไม่ต้องแก้โค้ด</p>
+                </div>
+            </div>
+
+            <!-- Add New Episode Form -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm space-y-3 mb-5">
+                <h3 class="font-display font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus-circle text-emerald-500"></i> เพิ่มตอนเว็บตูนใหม่
+                </h3>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อตอน *</label>
+                    <input id="admin-title" type="text" placeholder="เช่น ตอนที่ 3: จับโป๊ะข่าวปลอมในกลุ่มแชท" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ระดับความยาก</label>
+                        <select id="admin-level" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <option value="ระดับต้น">ระดับต้น</option>
+                            <option value="ระดับกลาง">ระดับกลาง</option>
+                            <option value="ระดับสูง">ระดับสูง</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">คำโปรยสั้นๆ</label>
+                        <input id="admin-subtitle" type="text" placeholder="สรุปสั้นๆ 1 บรรทัด" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เนื้อหาการ์ตูน (1 บรรทัด = 1 หน้า) *</label>
+                    <textarea id="admin-pages" rows="4" placeholder="ต้นกล้า: เจอข่าวแปลกๆ ในเน็ตอีกแล้ว!&#10;มะลิ: ลองเช็กแหล่งที่มาก่อนแชร์นะ&#10;ครูปอน: เยี่ยมมาก! ต้องตรวจสอบก่อนเชื่อเสมอ" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                    <p class="text-[10px] text-slate-400 mt-1">* ใส่ชื่อคนพูดตามด้วยเครื่องหมาย : ได้ เช่น <code>มะลิ: ข้อความ...</code></p>
+                </div>
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                    <label class="block text-xs font-semibold text-slate-600">คำถามท้ายตอน (Reading Checkpoint) *</label>
+                    <input id="admin-quiz-q" type="text" placeholder="เช่น จากเรื่องนี้ควรทำอย่างไรเมื่อเจอข่าวแปลกๆ?" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input id="admin-quiz-c0" type="text" placeholder="ตัวเลือกที่ 1 (คำตอบที่ถูก)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input id="admin-quiz-c1" type="text" placeholder="ตัวเลือกที่ 2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <input id="admin-quiz-exp" type="text" placeholder="คำอธิบายเฉลยสั้นๆ" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div id="admin-msg" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
+                <button onclick="saveNewEpisode()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm shadow-md transition active:scale-[0.98]">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> บันทึกตอนใหม่ลงคลังเว็บตูน
+                </button>
+            </div>
+
+            <!-- Manage Existing Episodes -->
+            <div class="space-y-2">
+                <h3 class="font-display font-bold text-slate-700 text-xs uppercase tracking-wider">จัดการตอนที่มีอยู่</h3>
+                <div id="admin-episode-list" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 1.6: หน้าอ่านเว็บตูนแนวตั้ง (Webtoon Reader) -->
+        <!-- ========================================================= -->
+        <section id="webtoon-reader-screen" class="hidden flex-1 flex flex-col overflow-y-auto bg-slate-900 pb-24">
+            <!-- Reader Top Progress -->
+            <div class="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md text-white px-4 py-2.5 flex items-center justify-between border-b border-slate-800">
+                <span id="reader-title" class="text-xs font-bold truncate pr-2">ชื่อเรื่อง</span>
+                <span id="reader-page-count" class="text-[11px] text-amber-400 font-semibold flex-shrink-0">12 หน้า</span>
+            </div>
+
+            <!-- Vertical Comic Panels -->
+            <div id="webtoon-panels-container" class="flex flex-col gap-3 p-3 max-w-full"></div>
+
+            <!-- End-of-Episode Reading Checkpoint Quiz -->
+            <div id="webtoon-quiz-container" class="mx-3 mt-4 mb-6 bg-white rounded-3xl p-5 shadow-xl border-2 border-amber-400">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-circle-question"></i>
+                    </span>
+                    <div>
+                        <p class="text-xs font-bold text-amber-700">Reading Checkpoint</p>
+                        <h3 class="font-display font-bold text-slate-900 text-sm">คำถามท้ายตอน (ตอบถูกได้ +1 ดาว!)</h3>
+                    </div>
+                </div>
+                <p id="webtoon-quiz-question" class="text-sm font-medium text-slate-800 mt-2 mb-3 leading-relaxed"></p>
+                <div id="webtoon-quiz-choices" class="space-y-2"></div>
+                <div id="webtoon-quiz-feedback" class="hidden mt-3 p-3 rounded-xl text-xs font-medium"></div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 2: หน้าเลือกระดับความยาก (Level Selection Screen) -->
+        <!-- ========================================================= -->
+        <section id="level-screen" class="hidden flex-1 flex flex-col p-5 overflow-y-auto bg-slate-50 pb-20">
+            <!-- Mascot Banner -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm mb-4 flex items-center gap-3">
+                <div id="level-mascot-slot" class="w-16 h-16 flex-shrink-0"></div>
+                <div>
+                    <h2 class="font-display font-bold text-slate-900 text-base">เลือกระดับภารกิจของคุณ</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">
+                        เริ่มจากระดับต้นแล้วไต่ไปจนถึงยอดนักสืบข่าวกันเลย!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Level Cards Container (Filled dynamically by JS) -->
+            <div id="level-cards-container" class="space-y-3"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 3: หน้าเล่นเกมจับผิดข่าว (Game Screen) -->
+        <!-- ========================================================= -->
+        <section id="game-screen" class="hidden flex-1 flex flex-col pb-24 overflow-y-auto bg-slate-50">
+            <!-- Mission Badge -->
+            <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+                <span id="mission-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">
+                    <i class="fa-solid fa-folder-open"></i> แฟ้มคดี
+                </span>
+            </div>
+
+            <!-- Mock Social Media Post Card -->
+            <div class="px-4">
+                <article class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                    <!-- Post Header -->
+                    <div class="p-4 flex items-center gap-3">
+                        <div id="post-avatar" class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-sm flex-shrink-0 bg-rose-500">
+                            <i class="fa-solid fa-gift"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                <h3 id="post-author" class="font-bold text-sm text-slate-900 truncate">ชื่อผู้โพสต์</h3>
+                                <i id="post-verified" class="hidden fa-solid fa-circle-check text-blue-500 text-xs flex-shrink-0" title="บัญชีทางการ"></i>
+                            </div>
+                            <p id="post-meta" class="text-[11px] text-slate-400">เวลาโพสต์</p>
+                        </div>
+                    </div>
+
+                    <!-- Post Content -->
+                    <div class="px-4 pb-3 space-y-1.5">
+                        <h4 id="post-headline" class="font-display font-bold text-base text-slate-900 leading-snug"></h4>
+                        <p id="post-body" class="text-sm text-slate-600 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Post Visual Box -->
+                    <div id="post-visual" class="mx-4 mb-3 rounded-2xl p-4 flex items-center gap-3.5 border"></div>
+
+                    <!-- Engagement Stats -->
+                    <div class="px-4 py-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex -space-x-1">
+                                <span class="w-4 h-4 rounded-full bg-blue-500 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-thumbs-up"></i></span>
+                                <span class="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center text-[8px]"><i class="fa-solid fa-heart"></i></span>
+                            </span>
+                            <span id="post-likes">0</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="post-comments">0 ความคิดเห็น</span>
+                            <span id="post-shares" class="font-semibold text-slate-600">0 แชร์</span>
+                        </div>
+                    </div>
+
+                    <!-- Inspect Clue Button with Detective IS -->
+                    <div class="px-4 pb-4 pt-1">
+                        <button id="clue-btn" onclick="toggleClue()" class="clue-pulse w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                            <i class="fa-solid fa-magnifying-glass-plus text-amber-600"></i>
+                            <span id="clue-btn-text">ให้ “นักสืบไอเอส” ช่วยส่องเบาะแส</span>
+                        </button>
+
+                        <!-- Clue Reveal Box -->
+                        <div id="clue-box" class="hidden mt-3 p-3.5 rounded-2xl bg-amber-50/95 border-2 border-dashed border-amber-300 text-sm text-amber-950 animate-pop">
+                            <div class="flex items-start gap-2.5">
+                                <div id="clue-mascot-slot" class="w-12 h-12 flex-shrink-0 -mt-1"></div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-bold text-xs text-amber-800 mb-1">เบาะแสจากนักสืบไอเอส:</p>
+                                    <ul id="clue-list" class="space-y-1 text-xs leading-relaxed text-amber-950 list-disc pl-4"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- Multiple Choice Action Buttons -->
+            <div class="px-4 mt-4 space-y-2.5">
+                <p class="text-center text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">
+                    คุณจะตัดสินใจอย่างไรกับโพสต์นี้?
+                </p>
+
+                <button onclick="submitAnswer('reliable')" class="decision-btn w-full p-3.5 rounded-2xl bg-white hover:bg-emerald-50 border-2 border-emerald-200 hover:border-emerald-400 active:scale-[0.98] transition flex items-center gap-3 text-left shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-circle-check"></i>
+                    </div>
+                    <div>
+                        <p class="font-bold text-emerald-800 text-sm">น่าเชื่อถือ (แชร์ต่อได้)</p>
+                        <p class="text-xs text-slate-500">มีหลักฐานและแหล่งอ้างอิงที่ตรวจสอบได้</p>
+                    </div>
+                </button>
+
+                <button onclick="submitAnswer('suspicious')" class="decision-btn w-full p-3.5 rounded-2xl bg-white hover:bg-amber-50 border-2 border-amber-200 hover:border-amber-400 active:scale-[0.98] transition flex items-center gap-3 text-left shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <div>
+                        <p class="font-bold text-amber-800 text-sm">สงสัย / หยุดคิดก่อน (ต้องตรวจสอบเพิ่ม)</p>
+                        <p class="text-xs text-slate-500">อาจเป็นโฆษณาแฝง อคติ หรือข้อมูลไม่ครบถ้วน</p>
+                    </div>
+                </button>
+
+                <button onclick="submitAnswer('fake')" class="decision-btn w-full p-3.5 rounded-2xl bg-white hover:bg-rose-50 border-2 border-rose-200 hover:border-rose-400 active:scale-[0.98] transition flex items-center gap-3 text-left shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg flex-shrink-0">
+                        <i class="fa-solid fa-ban"></i>
+                    </div>
+                    <div>
+                        <p class="font-bold text-rose-800 text-sm">ข่าวปลอม / หลอกลวง (ไม่ควรแชร์)</p>
+                        <p class="text-xs text-slate-500">คลิกเบต แจกของปลอม หรือบิดเบือนข้อเท็จจริง</p>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- FEEDBACK MODAL (Instant Feedback with Mascot Expression) -->
+        <!-- ========================================================= -->
+        <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div class="w-full max-w-[420px] bg-white rounded-t-[28px] sm:rounded-[28px] p-6 shadow-2xl animate-slide-up max-h-[90vh] overflow-y-auto">
+                <div class="text-center mb-3">
+                    <!-- Detective IS Feedback Mascot -->
+                    <div id="fb-mascot-slot" class="w-24 h-24 mx-auto mb-2"></div>
+                    <h3 id="fb-title" class="font-display text-xl font-bold">ยอดเยี่ยม!</h3>
+                    <p id="fb-points" class="text-sm font-bold mt-0.5">+1 ดาวภารกิจ</p>
+                </div>
+
+                <!-- Answer Explanation -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 mb-3 space-y-1.5">
+                    <p class="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-clipboard-check text-brand-500"></i> เฉลยจากศูนย์ข่าว:
+                    </p>
+                    <p id="fb-correct-label" class="text-sm font-bold text-slate-800"></p>
+                    <p id="fb-explanation" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+                </div>
+
+                <!-- Media Literacy Tip -->
+                <div class="bg-indigo-50 rounded-2xl p-3.5 border border-indigo-100 mb-5">
+                    <p class="text-xs font-bold text-indigo-700 mb-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-brain"></i> เคล็ดลับรู้เท่าทันสื่อ (Media Literacy Tip)
+                    </p>
+                    <p id="fb-tip" class="text-xs sm:text-sm text-indigo-900 leading-relaxed"></p>
+                </div>
+
+                <button id="fb-next-btn" onclick="nextMission()" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-display font-bold text-base shadow-lg shadow-brand-500/25 transition flex items-center justify-center gap-2">
+                    <span>ไปด่านถัดไป</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SCREEN 4: หน้าสรุปผล (Result Screen) -->
+        <!-- ========================================================= -->
+        <section id="result-screen" class="hidden flex-1 flex flex-col p-6 overflow-y-auto bg-gradient-to-b from-indigo-50/70 to-white">
+            <div class="text-center">
+                <!-- Result Mascot -->
+                <div id="result-mascot-slot" class="w-28 h-28 mx-auto mb-2 animate-float"></div>
+                <p id="result-level-label" class="text-xs font-bold text-brand-600 uppercase tracking-wider">ระดับต้น • นักสืบฝึกหัด</p>
+                <h2 id="result-rank" class="font-display text-2xl font-bold text-slate-900 mt-1">ยอดนักสืบข่าว!</h2>
+                <p id="result-message" class="text-sm text-slate-600 mt-1"></p>
+
+                <!-- Stars Earned -->
+                <div id="result-stars" class="flex items-center justify-center gap-2 my-4 text-3xl"></div>
+            </div>
+
+            <!-- Lifelong Learning Checklist Card -->
+            <div class="mt-2 bg-white rounded-3xl border border-indigo-100 p-5 shadow-sm">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-list-check"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">Checklist นักสืบไอเอส (ใช้ได้ตลอดชีวิต)</h3>
+                        <p class="text-[11px] text-slate-400">หยุดคิด 4 ข้อนี้ก่อนเชื่อหรือกดแชร์</p>
+                    </div>
+                </div>
+                <ul class="space-y-2.5 text-xs sm:text-sm">
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">1</span>
+                        <p class="text-slate-700 leading-snug"><b>ใครเขียน?</b> เช็กแหล่งที่มาและความน่าเชื่อถือของบัญชี</p>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">2</span>
+                        <p class="text-slate-700 leading-snug"><b>อ่านให้ครบ!</b> อย่าเชื่อแค่พาดหัวหรือภาพที่อาจตัดต่อ/สร้างจาก AI</p>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">3</span>
+                        <p class="text-slate-700 leading-snug"><b>จริงหรืออคติ?</b> แยกข้อเท็จจริงออกจากความคิดเห็นและโฆษณาแฝง</p>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">4</span>
+                        <p class="text-slate-700 leading-snug"><b>ค้นข้อมูลเพิ่ม</b> เทียบกับแหล่งข่าวทางการก่อนแชร์ต่อเสมอ</p>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-5 space-y-2.5 pb-4">
+                <button onclick="openLevelSelect()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 active:scale-[0.98] text-white font-display font-bold text-base shadow-lg shadow-brand-500/30 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-layer-group"></i>
+                    เลือกระดับความยากอื่น
+                </button>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="startLevel(currentLevelKey)" class="py-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-rotate-right"></i> เล่นซ้ำ
+                    </button>
+                    <button onclick="goHome()" class="py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-house"></i> หน้าแรก
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- BOTTOM NAVIGATION BAR (ติดอยู่ด้านล่างตลอดเวลา) -->
+        <!-- ========================================================= -->
+        <nav id="bottom-nav" class="sticky bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-2 grid grid-cols-3 gap-1">
+            <button onclick="goHome()" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-brand-600 bg-brand-50 transition">
+                <i class="fa-solid fa-house text-lg"></i>
+                <span class="text-[11px] font-bold mt-0.5">หน้าหลัก</span>
+            </button>
+            <button onclick="openWebtoonLibrary()" id="nav-webtoon" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition relative">
+                <span class="absolute top-1 right-6 w-2 h-2 rounded-full bg-orange-500"></span>
+                <i class="fa-solid fa-book-open text-lg"></i>
+                <span class="text-[11px] font-semibold mt-0.5">คลังเว็บตูน</span>
+            </button>
+            <button onclick="openLevelSelect()" id="nav-game" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-500 hover:bg-slate-50 transition">
+                <i class="fa-solid fa-gamepad text-lg"></i>
+                <span class="text-[11px] font-semibold mt-0.5">เกมจับผิด</span>
+            </button>
+        </nav>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT: Mascot SVG + 3 Difficulty Levels Data + Logic -->
+    <!-- ========================================================= -->
+    <script>
+        /**
+         * ตัวละครมาสคอต "นักสืบไอเอส (Detective IS)"
+         * วาดด้วย SVG คมชัด ปรับสีหน้าได้ 3 แบบ: 'happy', 'thinking', 'surprised'
+         */
+        function getDetectiveISvg(expression = 'happy', className = 'w-full h-full') {
+            // เลือกทรงตาและปากตามอารมณ์
+            let eyes = '';
+            let mouth = '';
+            let extra = '';
+
+            if (expression === 'happy') {
+                eyes = `
+                    <ellipse cx="48" cy="60" rx="4.2" ry="5" fill="#1e293b"/>
+                    <ellipse cx="72" cy="60" rx="4.2" ry="5" fill="#1e293b"/>
+                    <circle cx="49.5" cy="58" r="1.5" fill="#ffffff"/>
+                    <circle cx="73.5" cy="58" r="1.5" fill="#ffffff"/>
+                    <circle cx="42" cy="67" r="3.5" fill="#fda4af" opacity="0.6"/>
+                    <circle cx="78" cy="67" r="3.5" fill="#fda4af" opacity="0.6"/>
+                `;
+                mouth = `<path d="M53 70 Q60 77 67 70" stroke="#1e293b" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+            } else if (expression === 'thinking') {
+                eyes = `
+                    <ellipse cx="48" cy="59" rx="4" ry="4.5" fill="#1e293b"/>
+                    <ellipse cx="72" cy="59" rx="4" ry="4.5" fill="#1e293b"/>
+                    <circle cx="49" cy="57.5" r="1.3" fill="#ffffff"/>
+                    <circle cx="73" cy="57.5" r="1.3" fill="#ffffff"/>
+                    <path d="M43 52 Q48 49 53 52" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                    <path d="M67 50 Q72 47 77 51" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                `;
+                mouth = `<path d="M55 72 Q60 69 65 72" stroke="#1e293b" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+                extra = `<text x="88" y="34" font-family="Prompt, sans-serif" font-weight="700" font-size="16" fill="#f59e0b">?</text>`;
+            } else {
+                // surprised
+                eyes = `
+                    <circle cx="48" cy="60" r="5" fill="#1e293b"/>
+                    <circle cx="72" cy="60" r="5" fill="#1e293b"/>
+                    <circle cx="49.5" cy="58.5" r="1.8" fill="#ffffff"/>
+                    <circle cx="73.5" cy="58.5" r="1.8" fill="#ffffff"/>
+                    <path d="M42 50 L52 48" stroke="#1e293b" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+                    <path d="M68 48 L78 50" stroke="#1e293b" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+                `;
+                mouth = `<ellipse cx="60" cy="72" rx="4.5" ry="5.5" fill="#f43f5e" stroke="#1e293b" stroke-width="2"/>`;
+                extra = `<text x="88" y="34" font-family="Prompt, sans-serif" font-weight="700" font-size="17" fill="#f43f5e">!</text>`;
+            }
+
+            return `
+            <svg viewBox="0 0 120 120" class="${className}" xmlns="http://www.w3.org/2000/svg">
+                <!-- Background Soft Circle -->
+                <circle cx="60" cy="62" r="48" fill="#e0e7ff" opacity="0.65"/>
+
+                <!-- Cape / Coat Body -->
+                <path d="M32 108 C32 88, 44 82, 60 82 C76 82, 88 88, 88 108 Z" fill="#4f46e5"/>
+                <!-- Collar / Shirt -->
+                <path d="M48 83 L60 96 L72 83 Z" fill="#ffffff"/>
+                <path d="M58 88 L62 88 L61 102 L59 102 Z" fill="#f59e0b"/>
+                <!-- Coat Lapels -->
+                <path d="M48 83 L40 94 L52 99 Z" fill="#3730a3"/>
+                <path d="M72 83 L80 94 L68 99 Z" fill="#3730a3"/>
+
+                <!-- IS Badge on chest -->
+                <circle cx="44" cy="98" r="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+                <text x="44" y="100.8" text-anchor="middle" font-family="Prompt, sans-serif" font-weight="700" font-size="6.5" fill="#b45309">IS</text>
+
+                <!-- Neck & Face -->
+                <rect x="54" y="76" width="12" height="10" rx="4" fill="#fde6c4"/>
+                <circle cx="35" cy="62" r="6" fill="#fde6c4"/>
+                <circle cx="85" cy="62" r="6" fill="#fde6c4"/>
+                <rect x="36" y="34" width="48" height="46" rx="22" fill="#fde6c4"/>
+
+                <!-- Hair (Anime Style) -->
+                <path d="M33 50 C33 28, 48 22, 60 22 C74 22, 87 30, 87 50 C83 42, 76 38, 69 40 C63 34, 53 35, 48 41 C42 39, 36 44, 33 50 Z" fill="#1e293b"/>
+
+                <!-- Detective Cap -->
+                <ellipse cx="60" cy="30" rx="28" ry="12" fill="#3730a3"/>
+                <path d="M35 32 Q60 12 85 32 Z" fill="#4f46e5"/>
+                <path d="M30 34 Q60 40 90 34 Q60 46 30 34 Z" fill="#1e1b4b"/>
+                <!-- Cap Emblem IS -->
+                <rect x="52" y="21" width="16" height="9" rx="4" fill="#f59e0b"/>
+                <text x="60" y="28" text-anchor="middle" font-family="Prompt, sans-serif" font-weight="700" font-size="7" fill="#ffffff">IS</text>
+
+                <!-- Eyes & Mouth -->
+                ${eyes}
+                ${mouth}
+                ${extra}
+
+                <!-- Tablet / Smartphone in left hand -->
+                <rect x="20" y="84" width="15" height="21" rx="3" fill="#0f172a" stroke="#14b8a6" stroke-width="1.5" transform="rotate(-10 27 94)"/>
+                <rect x="23" y="87" width="9" height="13" rx="1" fill="#99f6e4" transform="rotate(-10 27 94)"/>
+
+                <!-- Magnifying Glass in right hand -->
+                <g transform="translate(81, 74) rotate(22)">
+                    <line x1="12" y1="22" x2="12" y2="36" stroke="#b45309" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="12" cy="11" r="10.5" fill="#fef3c7" fill-opacity="0.7" stroke="#f59e0b" stroke-width="3.5"/>
+                    <path d="M7 7 A5 5 0 0 1 13 5" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>
+                </g>
+            </svg>`;
+        }
+
+        /**
+         * ข้อมูล 3 ระดับความยาก (ต้น, กลาง, สูง) ระดับละ 3 สถานการณ์ รวม 9 ด่าน
+         */
+        const levelsData = {
+            beginner: {
+                key: 'beginner',
+                title: 'ระดับต้น',
+                rankName: 'นักสืบฝึกหัด',
+                desc: 'จับโป๊ะคลิกเบต แจกของปลอม และเช็กชื่อผู้โพสต์',
+                themeColor: 'emerald',
+                badgeClass: 'bg-emerald-100 text-emerald-700',
+                btnBorder: 'border-emerald-200 hover:border-emerald-400',
+                icon: 'fa-seedling',
+                missions: [
+                    {
+                        badge: 'ระดับต้น • แฟ้มคดีที่ 1',
+                        author: 'แจกฟรีไอโฟน 17 รุ่นใหม่ล่าสุด!!',
+                        meta: '10 นาทีที่แล้ว • เพจตั้งใหม่เมื่อวาน',
+                        verified: false,
+                        avatarIcon: 'fa-gift',
+                        avatarBg: 'bg-rose-500',
+                        headline: 'ฉลองเปิดเพจ! แจก iPhone ฟรี 50 เครื่อง แค่กดไลก์ กดแชร์ และพิมพ์ “รับสิทธิ์” ใต้โพสต์!',
+                        body: 'ด่วน!! เหลือแค่ 5 เครื่องสุดท้ายแล้ว รีบกดลิงก์กรอกชื่อ-เบอร์โทร-รหัส OTP เพื่อยืนยันรับรางวัลก่อนหมดเวลา!',
+                        visualBg: 'bg-rose-50 border-rose-200 text-rose-800',
+                        visualIcon: 'fa-mobile-screen-button',
+                        visualTitle: 'กดรับสิทธิ์ฟรีที่นี่ >>',
+                        visualSub: 'bit.ly/free-phone-9999',
+                        likes: '18K', comments: '9.2K ความคิดเห็น', shares: '24K แชร์',
+                        clues: [
+                            'เพิ่งสร้างเพจเมื่อวาน ไม่มีเครื่องหมายยืนยันตัวตน (Verified)',
+                            'หลอกให้กดลิงก์แปลกๆ และขอรหัส OTP ซึ่งเป็นข้อมูลส่วนตัวสำคัญ'
+                        ],
+                        correctAnswer: 'fake',
+                        correctLabel: 'คำตอบที่ถูก: ข่าวปลอม / หลอกลวง (ไม่ควรแชร์)',
+                        explanation: 'นี่คือมิจฉาชีพแจกของรางวัลปลอม (Scam/Phishing) บริษัททางการจะไม่ให้กรอกรหัส OTP หรือใช้ลิงก์ย่อแปลกๆ เพื่อแจกของฟรีเด็ดขาด',
+                        tip: 'ของฟรีไม่มีในโลก! หากเจอโพสต์แจกของแพงและเร่งให้กรอกข้อมูลส่วนตัวหรือแชร์ด่วน ให้คิดไว้เลยว่าอาจเป็นกลโกง'
+                    },
+                    {
+                        badge: 'ระดับต้น • แฟ้มคดีที่ 2',
+                        author: 'ข่าวซุบซิบวัยเรียน 24 ชม.',
+                        meta: '45 นาทีที่แล้ว',
+                        verified: false,
+                        avatarIcon: 'fa-bolt',
+                        avatarBg: 'bg-amber-500',
+                        headline: 'ช็อก!! พรุ่งนี้ประกาศหยุดเรียนทั่วประเทศ เด็กๆ เฮลั่นจริงหรือมั่ว?!',
+                        body: 'แชร์กันสนั่นเลยตอนนี้ ใครอยากรู้ว่าโรงเรียนไหนได้หยุดบ้าง รีบกดเข้าไปอ่านในลิงก์โฆษณาด้านล่างเลยจ้า...',
+                        visualBg: 'bg-amber-50 border-amber-200 text-amber-800',
+                        visualIcon: 'fa-school-lock',
+                        visualTitle: 'คลิกอ่านเฉลยด่วน >>',
+                        visualSub: 'ไม่ระบุชื่อหน่วยงานหรือจังหวัด',
+                        likes: '7.5K', comments: '1.9K ความคิดเห็น', shares: '11K แชร์',
+                        clues: [
+                            'พาดหัวใช้คำกระตุ้นอารมณ์ (“ช็อก!!”) แต่ไม่บอกข้อมูลจริงในโพสต์',
+                            'ไม่มีประกาศอ้างอิงจากกระทรวงศึกษาธิการหรือโรงเรียน'
+                        ],
+                        correctAnswer: 'fake',
+                        correctLabel: 'คำตอบที่ถูก: ข่าวปลอม / คลิกเบต (ไม่ควรแชร์)',
+                        explanation: 'โพสต์นี้เป็น “คลิกเบต (Clickbait)” ที่ตั้งใจพาดหัวให้ตกใจเพื่อหลอกเรียกยอดคลิกเข้าเว็บโฆษณา',
+                        tip: 'อย่าตัดสินข่าวจากพาดหัวเพียงอย่างเดียว อ่านเนื้อหาให้ครบและเช็กจากเพจทางการของโรงเรียนหรือกระทรวงศึกษาธิการเสมอ'
+                    },
+                    {
+                        badge: 'ระดับต้น • แฟ้มคดีที่ 3',
+                        author: 'สำนักงานตำรวจแห่งชาติ (Royal Thai Police)',
+                        meta: '2 ชั่วโมงที่แล้ว',
+                        verified: true,
+                        avatarIcon: 'fa-shield-halved',
+                        avatarBg: 'bg-blue-600',
+                        headline: 'แจ้งเตือนภัยออนไลน์: ระวัง SMS แนบลิงก์แอบอ้างคืนเงินค่าไฟฟ้า',
+                        body: 'วันที่ 23 ธ.ค. 2569 ศูนย์ปราบปรามอาชญากรรมทางเทคโนโลยี แจ้งเตือนประชาชนอย่ากดลิงก์จาก SMS ที่ส่งมาจากเบอร์แปลก สามารถโทรแจ้งเหตุได้ที่สายด่วน 1441 ตลอด 24 ชั่วโมง',
+                        visualBg: 'bg-blue-50 border-blue-200 text-blue-800',
+                        visualIcon: 'fa-phone-volume',
+                        visualTitle: 'สายด่วนแจ้งภัยออนไลน์: 1441',
+                        visualSub: 'อ้างอิง: เว็บไซต์ thaipoliceonline.go.th',
+                        likes: '9.4K', comments: '510 ความคิดเห็น', shares: '14K แชร์',
+                        clues: [
+                            'เป็นบัญชีทางการที่มีเครื่องหมายติ๊กถูกสีฟ้า (Verified)',
+                            'ระบุวันเวลา หน่วยงาน และเบอร์สายด่วน 1441 ที่ตรวจสอบได้จริง'
+                        ],
+                        correctAnswer: 'reliable',
+                        correctLabel: 'คำตอบที่ถูก: น่าเชื่อถือ (แชร์ต่อได้)',
+                        explanation: 'โพสต์นี้มีข้อมูลครบถ้วน มาจากหน่วยงานทางการโดยตรง ไม่มีลิงก์น่าสงสัย และให้ช่องทางตรวจสอบอย่างชัดเจน',
+                        tip: 'ข่าวที่น่าเชื่อถือจะบอก “ใคร ทำอะไร เมื่อไร ที่ไหน” ชัดเจน และมาจากบัญชีที่ยืนยันตัวตนแล้ว'
+                    }
+                ]
+            },
+            intermediate: {
+                key: 'intermediate',
+                title: 'ระดับกลาง',
+                rankName: 'นักสืบมือโปร',
+                desc: 'แยกข้อเท็จจริง vs ความคิดเห็น และบริบทภาพข่าว',
+                themeColor: 'indigo',
+                badgeClass: 'bg-indigo-100 text-indigo-700',
+                btnBorder: 'border-indigo-200 hover:border-indigo-400',
+                icon: 'fa-user-secret',
+                missions: [
+                    {
+                        badge: 'ระดับกลาง • แฟ้มคดีที่ 1',
+                        author: 'บ่นไปเรื่อย ตามใจฉัน',
+                        meta: '1 ชั่วโมงที่แล้ว',
+                        verified: false,
+                        avatarIcon: 'fa-comment-dots',
+                        avatarBg: 'bg-purple-500',
+                        headline: 'การเรียนออนไลน์คือสิ่งที่แย่ที่สุดในโลก เด็กทุกคนเรียนแล้วไม่ได้อะไรเลย!',
+                        body: 'เชื่อเถอะว่าถ้าใครเรียนออนไลน์รับรองคะแนนตกแน่นอน ครูก็สอนไม่รู้เรื่อง ผมว่าควรยกเลิกให้หมดทั้งประเทศเลยจะดีกว่า เห็นด้วยไหมครับทุกคน?!',
+                        visualBg: 'bg-purple-50 border-purple-200 text-purple-800',
+                        visualIcon: 'fa-face-angry',
+                        visualTitle: 'มุมมองส่วนตัว ไม่มีข้อมูลอ้างอิง',
+                        visualSub: 'ใช้คำเหมารวมว่า “เด็กทุกคน”',
+                        likes: '3.2K', comments: '1.1K ความคิดเห็น', shares: '850 แชร์',
+                        clues: [
+                            'ใช้ภาษาที่เต็มไปด้วยอารมณ์และความคิดเห็นส่วนตัว (“ผมว่า...”, “แย่ที่สุดในโลก”)',
+                            'ไม่มีผลสำรวจหรือข้อมูลวิจัยมายืนยันคำว่า “เด็กทุกคน”'
+                        ],
+                        correctAnswer: 'suspicious',
+                        correctLabel: 'คำตอบที่ถูก: สงสัย / หยุดคิดก่อน (ต้องตรวจสอบเพิ่ม)',
+                        explanation: 'นี่คือ “ความคิดเห็น (Opinion)” ที่ใช้อารมณ์และคำเหมารวม ไม่ใช่ “ข้อเท็จจริง (Fact)” การเรียนออนไลน์อาจมีทั้งข้อดีและข้อจำกัดแตกต่างกันในแต่ละคน',
+                        tip: 'ฝึกแยก Fact (ตรวจสอบได้ มีหลักฐาน) กับ Opinion (ความรู้สึกส่วนตัว) จะช่วยให้เราไม่อินตามอารมณ์ของผู้โพสต์มากเกินไป'
+                    },
+                    {
+                        badge: 'ระดับกลาง • แฟ้มคดีที่ 2',
+                        author: 'เตือนภัยด่วนทันเหตุการณ์',
+                        meta: '3 ชั่วโมงที่แล้ว',
+                        verified: false,
+                        avatarIcon: 'fa-triangle-exclamation',
+                        avatarBg: 'bg-amber-500',
+                        headline: 'ด่วน! ภาพน้ำท่วมมิดหลังคารถกลางกรุงเทพฯ เช้านี้ หลีกเลี่ยงเส้นทางด่วน!',
+                        body: 'สภาพอากาศวิกฤตมากครับ ดูจากภาพนี้รถจมน้ำไปครึ่งคันแล้ว รีบแชร์บอกเพื่อนๆ ในกลุ่มให้เตรียมรับมือกันด้วยนะครับ!',
+                        visualBg: 'bg-amber-50 border-amber-200 text-amber-800',
+                        visualIcon: 'fa-cloud-showers-heavy',
+                        visualTitle: '[ภาพเก่าปี 2560 ไม่มีวันที่ระบุ]',
+                        visualSub: 'กรมอุตุฯ รายงานว่าวันนี้ท้องฟ้าโปร่ง',
+                        likes: '5.1K', comments: '740 ความคิดเห็น', shares: '6.8K แชร์',
+                        clues: [
+                            'เมื่อเช็กด้วย Google Lens พบว่าเป็นภาพเหตุการณ์เก่าตั้งแต่ปี 2560',
+                            'ไม่ระบุชื่อถนน และขัดแย้งกับรายงานอากาศจริงในวันนี้'
+                        ],
+                        correctAnswer: 'suspicious',
+                        correctLabel: 'คำตอบที่ถูก: สงสัย / หยุดคิดก่อน (ต้องตรวจสอบเพิ่ม)',
+                        explanation: 'นี่คือการใช้ “ภาพเก่ามาเล่าใหม่” (บิดเบือนบริบทเวลา) ทำให้คนอ่านเข้าใจผิดว่ากำลังเกิดขึ้นตอนนี้',
+                        tip: 'ก่อนแชร์ภาพข่าวเหตุการณ์ ให้เช็ก “วัน เวลา สถานที่” เสมอ หรือนำภาพไปค้นหาย้อนกลับ (Reverse Image Search) เพื่อดูที่มา'
+                    },
+                    {
+                        badge: 'ระดับกลาง • แฟ้มคดีที่ 3',
+                        author: 'Thai PBS Sci & Tech',
+                        meta: 'วันนี้ 08:45 น.',
+                        verified: true,
+                        avatarIcon: 'fa-satellite-dish',
+                        avatarBg: 'bg-teal-600',
+                        headline: 'กรมอุตุฯ คาดการณ์ช่วงปลายปี อากาศเย็นลง 2-4 องศาฯ แนะดูแลสุขภาพ',
+                        body: 'กรมอุตุนิยมวิทยาออกประกาศฉบับที่ 4 ระบุความกดอากาศสูงแผ่ปกคลุมประเทศไทยตอนบน ประชาชนสามารถตรวจสอบสภาพอากาศรายจังหวัดได้ที่เว็บไซต์ tmd.go.th',
+                        visualBg: 'bg-teal-50 border-teal-200 text-teal-800',
+                        visualIcon: 'fa-temperature-low',
+                        visualTitle: 'ข้อมูลจากกรมอุตุนิยมวิทยา',
+                        visualSub: 'tmd.go.th • ประกาศฉบับที่ 4',
+                        likes: '4.6K', comments: '180 ความคิดเห็น', shares: '2.9K แชร์',
+                        clues: [
+                            'มาจากสำนักข่าวสาธารณะที่ยืนยันตัวตนแล้ว',
+                            'ระบุตัวเลข ช่วงเวลา และเว็บไซต์ทางการให้ตรวจสอบซ้ำได้'
+                        ],
+                        correctAnswer: 'reliable',
+                        correctLabel: 'คำตอบที่ถูก: น่าเชื่อถือ (แชร์ต่อได้)',
+                        explanation: 'เป็นข่าวข้อเท็จจริงที่อ้างอิงหน่วยงานเฉพาะทาง ใช้ภาษาเป็นกลาง ไม่กระตุ้นให้ตื่นตระหนก',
+                        tip: 'เมื่อต้องเช็กข้อมูลข่าวสาร ให้ตรวจสอบซ้ำกับ “แหล่งข่าวต้นทาง” เช่น เว็บไซต์กรมอุตุฯ หรือสำนักข่าวที่เชื่อถือได้อย่างน้อย 2 แห่ง'
+                    }
+                ]
+            },
+            advanced: {
+                key: 'advanced',
+                title: 'ระดับสูง',
+                rankName: 'ยอดนักสืบข่าว',
+                desc: 'จับโป๊ะ AI/Deepfake สถิติบิดเบือน และโฆษณาแฝง',
+                themeColor: 'rose',
+                badgeClass: 'bg-rose-100 text-rose-700',
+                btnBorder: 'border-rose-200 hover:border-rose-400',
+                icon: 'fa-crown',
+                missions: [
+                    {
+                        badge: 'ระดับสูง • แฟ้มคดีที่ 1',
+                        author: 'คลิปเด็ดไวรัลโลก',
+                        meta: '20 นาทีที่แล้ว',
+                        verified: false,
+                        avatarIcon: 'fa-robot',
+                        avatarBg: 'bg-slate-800',
+                        headline: 'คลิปหลุด! ศิลปินดังประกาศแจกทุนการศึกษาคนละ 50,000 บาท แค่โอนค่าสมัคร 99 บาท',
+                        body: 'ดูคลิปได้เลยครับ พูดเองกับปากชัดๆ ใครโอนก่อนได้ก่อน ปิดรับภายในเที่ยงคืนนี้! พลาดแล้วจะเสียใจไปตลอดชีวิต',
+                        visualBg: 'bg-slate-100 border-slate-300 text-slate-800',
+                        visualIcon: 'fa-film',
+                        visualTitle: '[สังเกตความผิดปกติในคลิป]',
+                        visualSub: 'ปากขยับไม่ตรงเสียง และไม่มีการกะพริบตา',
+                        likes: '15K', comments: '3.1K ความคิดเห็น', shares: '19K แชร์',
+                        clues: [
+                            'คลิปมีร่องรอย AI Deepfake เช่น ริมฝีปากไม่ตรงกับจังหวะเสียงพูด',
+                            'เมื่อเช็กเพจทางการของศิลปิน ไม่มีการประกาศแจกทุนและไม่มีการเก็บค่าสมัคร'
+                        ],
+                        correctAnswer: 'fake',
+                        correctLabel: 'คำตอบที่ถูก: ข่าวปลอม / หลอกลวง (ไม่ควรแชร์)',
+                        explanation: 'นี่คือกลโกงยุคใหม่ที่ใช้ AI สร้างเสียงและใบหน้าเลียนแบบคนดัง (Deepfake) เพื่อหลอกให้คนโอนเงิน “ค่าสมัคร”',
+                        tip: 'ยุค AI อย่าเชื่อเพียงเพราะ “เห็นด้วยตาและได้ยินด้วยหู” ให้เช็กช่องทางทางการของบุคคลนั้น และระวังทุกโพสต์ที่เร่งให้โอนเงิน!'
+                    },
+                    {
+                        badge: 'ระดับสูง • แฟ้มคดีที่ 2',
+                        author: 'เพจวิทยาศาสตร์สุดล้ำ',
+                        meta: '4 ชั่วโมงที่แล้ว • ได้รับการสนับสนุน',
+                        verified: false,
+                        avatarIcon: 'fa-chart-line',
+                        avatarBg: 'bg-indigo-600',
+                        headline: 'งานวิจัยชี้! นักเรียนที่ดื่มเครื่องดื่มชูกำลังแบรนด์ X สอบได้คะแนนพุ่งขึ้น 90%!!',
+                        body: 'ผลทดลองน่าทึ่งมาก! แค่ดื่มก่อนเข้าห้องสอบ 30 นาที ก็ช่วยให้สมองจำดีขึ้นทันที สั่งซื้อยกลังตอนนี้มีส่วนลดพิเศษสำหรับนักเรียน #ความรู้สุขภาพ',
+                        visualBg: 'bg-indigo-50 border-indigo-200 text-indigo-800',
+                        visualIcon: 'fa-flask',
+                        visualTitle: 'ข้อมูลจากกลุ่มตัวอย่างเพียง 10 คน',
+                        visualSub: 'ได้รับทุนสนับสนุนจากแบรนด์ X เอง',
+                        likes: '6.8K', comments: '520 ความคิดเห็น', shares: '2.2K แชร์',
+                        clues: [
+                            'โพสต์ขึ้นป้าย “ได้รับการสนับสนุน” (Native Advertising / โฆษณาแฝง)',
+                            'หยิบสถิติเฉพาะกลุ่มเล็กๆ (Cherry-picked data) และงานวิจัยทุนบริษัทตัวเองมาอ้าง'
+                        ],
+                        correctAnswer: 'suspicious',
+                        correctLabel: 'คำตอบที่ถูก: สงสัย / หยุดคิดก่อน (ต้องตรวจสอบเพิ่ม)',
+                        explanation: 'เป็น “โฆษณาแฝงในคราบข่าววิทยาศาสตร์” ที่ใช้ตัวเลขสถิติมาทำให้ดูน่าเชื่อถือ แต่มีผลประโยชน์ทับซ้อนและกลุ่มตัวอย่างน้อยเกินไป',
+                        tip: 'เมื่อเห็นคำว่า “งานวิจัยชี้” หรือตัวเลขเปอร์เซ็นต์สวยหรู ให้ถามเสมอว่า “ใครเป็นคนจ่ายเงินทำวิจัยนี้?” และ “ทดลองกับกี่คน?”'
+                    },
+                    {
+                        badge: 'ระดับสูง • แฟ้มคดีที่ 3',
+                        author: 'Cofact โคแฟค ประเทศไทย',
+                        meta: 'วันนี้ 11:15 น.',
+                        verified: true,
+                        avatarIcon: 'fa-magnifying-glass-chart',
+                        avatarBg: 'bg-emerald-600',
+                        headline: 'ตรวจสอบข้อเท็จจริง: ภาพหนังสือเวียนประกาศเปลี่ยนวันสอบ เป็น “ข่าวปลอม”',
+                        body: 'จากกรณีที่มีการส่งต่อเอกสารประกาศเปลี่ยนวันสอบทั่วประเทศ โคแฟคได้ตรวจสอบกับสำนักทดสอบทางการศึกษาแล้ว ยืนยันว่าเอกสารดังกล่าวถูกตัดต่อตัวเลขวันที่ แนะนำให้ติดตามตารางสอบจากเว็บไซต์ทางการเท่านั้น',
+                        visualBg: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+                        visualIcon: 'fa-file-circle-check',
+                        visualTitle: 'ผลการตรวจสอบร่วมกับหน่วยงานต้นทาง',
+                        visualSub: 'อ้างอิง: cofact.org • เปรียบเทียบเอกสารจริง',
+                        likes: '8.2K', comments: '340 ความคิดเห็น', shares: '9.5K แชร์',
+                        clues: [
+                            'Cofact เป็นเครือข่ายตรวจสอบข้อเท็จจริง (Fact-Checking) ที่ทำงานร่วมกับแหล่งข้อมูลจริง',
+                            'มีหลักฐานเปรียบเทียบเอกสารจริงกับเอกสารตัดต่อชัดเจน'
+                        ],
+                        correctAnswer: 'reliable',
+                        correctLabel: 'คำตอบที่ถูก: น่าเชื่อถือ (แชร์ต่อได้)',
+                        explanation: 'เป็นบทความตรวจสอบข่าวที่โปร่งใส อธิบายกระบวนการเช็กข้อมูล และเชื่อมโยงกลับไปยังหน่วยงานต้นทางอย่างชัดเจน',
+                        tip: 'บันทึกแหล่งตรวจสอบข่าวที่น่าเชื่อถือ เช่น Cofact หรือศูนย์ต่อต้านข่าวปลอม ไว้เป็นเครื่องมือประจำตัวสำหรับการเรียนรู้ตลอดชีวิต!'
+                    }
+                ]
+            }
+        };
+
+        // App State & LocalStorage Progress
+        let progressData = JSON.parse(localStorage.getItem('detective_is_progress') || '{"beginner":0,"intermediate":0,"advanced":0}');
+        let currentScreen = 'home'; // home | webtoon-library | webtoon-reader | level | game | result
+        let currentLevelKey = 'beginner';
+        let currentMissionIdx = 0;
+        let levelStarsEarned = 0;
+
+        /**
+         * ข้อมูลคลังเว็บตูนนักสืบ IS (เพิ่มเรื่องใหม่ๆ ต่อท้าย array นี้ได้เลย)
+         */
+        const webtoonsData = [
+            {
+                id: 'ep1',
+                title: 'ตอนที่ 1: สืบให้รู้จริงก่อนสร้างนวัตกรรมให้ตรงจุด',
+                subtitle: 'ต้นกล้า มะลิ และครูปอน กับคดีเพื่อนเบื่อวิชาวิทย์',
+                level: 'ระดับต้น',
+                coverBg: 'from-amber-400 to-orange-500',
+                icon: 'fa-lightbulb',
+                pages: [
+                    { num: 1, speaker: 'ต้นกล้า', text: '“เสร็จแล้ว! หมวกช็อตกันหลับ แก้ปัญหาเพื่อนเบื่อวิชาวิทย์!” ครูปอนรีบห้ามไว้: “หยุดก่อนจ้า! ถ้าเดาเองโดยไม่สืบความจริง นวัตกรรมจะพังเอานะ!”', bg: 'bg-amber-50' },
+                    { num: 2, speaker: 'ครูปอน', text: 'หมวกช็อตกันหลับทำงานผิดพลาด ติ๊ด! เปรี้ยะ! เพื่อนกลัวกว่าเดิม ครูปอนสอนว่า “ถ้าเข้าใจจุดเจ็บปวด (Pain Point) ผิด นวัตกรรมก็แก้ไม่ตรงจุด!”', bg: 'bg-rose-50' },
+                    { num: 3, speaker: 'มะลิ', text: 'แยกให้ออกระหว่าง ปัญหา (Problem: เหตุการณ์ภายนอก) กับ จุดเจ็บปวด (Pain Point: ความเดือดร้อนของคนใช้จริง)', bg: 'bg-indigo-50' },
+                    { num: 4, speaker: 'เช็กลิสต์นักสืบ 4 ข้อ', text: '1. ปัญหาที่เกิด  2. กลุ่มตัวอย่าง (Persona)  3. ความเจ็บปวดที่แท้จริง  4. อุปสรรคในการแก้ไข', bg: 'bg-emerald-50' },
+                    { num: 5, speaker: 'ครูปอน', text: '“แค่มีข้อมูล (Data: เห็นว่าเขาทำอะไร) ยังไม่แปลว่าเรารู้ข้อมูลเชิงลึก (Insight: เหตุผลว่าเขาทำไปทำไม)”', bg: 'bg-amber-50' },
+                    { num: 6, speaker: 'มะลิ', text: 'หลังจากไปสัมภาษณ์เพื่อน ม.ต้น จึงได้ Insight ของจริง: 1. กลัวโดนล้อ  2. ไม่เห็นภาพชีวิตจริง  3. อยากลองลงมือทำ', bg: 'bg-teal-50' },
+                    { num: 7, speaker: 'ตัวแปร 5 มิติ', text: 'ใช้แกะรอย Insight: พฤติกรรม, ความคิดเห็น, ความนิยม, ความต้องการ และความพึงพอใจ', bg: 'bg-purple-50' },
+                    { num: 8, speaker: 'ต้นกล้า & มะลิ', text: 'นำตัวแปรมาจับคู่ Insight เพื่อคิดนวัตกรรม: ทำสื่อวิทย์สไตล์ Meme, ชุดทดลองไม่เครียด และปรับการวัดผลไม่กดดัน', bg: 'bg-sky-50' },
+                    { num: 9, speaker: 'SDGs', text: 'เชื่อมโยงนวัตกรรมเข้ากับเป้าหมายการพัฒนาที่ยั่งยืน เช่น คดีห้องเรียนวิทย์ตรงกับ SDG 4 การศึกษาที่มีคุณภาพ', bg: 'bg-emerald-50' },
+                    { num: 10, speaker: 'สมการปัญหาตั้งต้น', text: 'ปัญหา (เรียนวิทย์) + กลุ่มตัวอย่าง (ม.ต้น) + ตัวแปร (ความต้องการ/ความพึงพอใจ) + SDG 4', bg: 'bg-amber-50' },
+                    { num: 11, speaker: 'ผลลัพธ์', text: 'ก่อนสืบ Insight = เดาล้วนๆ พลาดเป้า | หลังสืบด้วยตัวแปร = เข้าเป้าตรงจุด เพื่อนสนุกและเข้าใจขึ้นเยอะ!', bg: 'bg-indigo-50' },
+                    { num: 12, speaker: 'บทสรุป', text: '“เจ็บแล้วจำคือคน เจ็บแล้วทน...ทำไม มาสืบหาทางแก้ให้ตรงจุดกันเถอะ!”', bg: 'bg-amber-100' }
+                ],
+                quiz: {
+                    question: 'จากเรื่อง “สืบให้รู้จริงก่อนสร้างนวัตกรรมให้ตรงจุด” ถ้าเราสร้างนวัตกรรมจากแค่ “สิ่งที่เห็นภายนอก” โดยไม่สืบหา Insight จะเกิดอะไรขึ้น?',
+                    choices: [
+                        'นวัตกรรมจะแก้ปัญหาไม่ตรงจุด และอาจทำให้ผู้ใช้รู้สึกแย่กว่าเดิม',
+                        'นวัตกรรมจะเสร็จเร็วและได้ผลดีที่สุดเสมอ',
+                        'ไม่ต้องใช้กลุ่มตัวอย่าง (Persona) ในการทดลอง'
+                    ],
+                    answer: 0,
+                    explanation: 'ถูกต้อง! การเข้าใจ Pain Point และ Insight ที่แท้จริงผ่านตัวแปร 5 มิติ จะช่วยให้นวัตกรรมแก้ปัญหาได้ตรงจุดครับ'
+                }
+            },
+            {
+                id: 'ep2',
+                title: 'ตอนที่ 2: กับดักพาดหัวคลิกเบต (เร็วๆ นี้)',
+                subtitle: 'คดีลึกลับของข่าวแชร์สนั่นกลุ่มไลน์โรงเรียน',
+                level: 'ระดับกลาง',
+                coverBg: 'from-indigo-500 to-purple-600',
+                icon: 'fa-bolt',
+                comingSoon: true
+            }
+        ];
+
+        // DOM References
+        const homeScreen = document.getElementById('home-screen');
+        const webtoonLibraryScreen = document.getElementById('webtoon-library-screen');
+        const webtoonReaderScreen = document.getElementById('webtoon-reader-screen');
+        const adminScreen = document.getElementById('admin-screen');
+        const levelScreen = document.getElementById('level-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const appHeader = document.getElementById('app-header');
+        const progressBarContainer = document.getElementById('progress-bar-container');
+        const feedbackModal = document.getElementById('feedback-modal');
+
+        // โหลดตอนที่ครูเพิ่มเองจาก localStorage (ถ้ามี)
+        const savedCustomEpisodes = JSON.parse(localStorage.getItem('detective_is_custom_webtoons') || '[]');
+        if (Array.isArray(savedCustomEpisodes) && savedCustomEpisodes.length > 0) {
+            savedCustomEpisodes.forEach(ep => {
+                if (!webtoonsData.some(w => w.id === ep.id)) {
+                    webtoonsData.push(ep);
+                }
+            });
+        }
+
+        function getTotalStars() {
+            return (progressData.beginner || 0) + (progressData.intermediate || 0) + (progressData.advanced || 0);
+        }
+
+        function getCompletedLevelsCount() {
+            let count = 0;
+            if ((progressData.beginner || 0) > 0) count++;
+            if ((progressData.intermediate || 0) > 0) count++;
+            if ((progressData.advanced || 0) > 0) count++;
+            return count;
+        }
+
+        // Navigation Functions
+        function updateBottomNav(activeId) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-brand-600', 'bg-brand-50');
+                btn.classList.add('text-slate-500');
+            });
+            const active = document.getElementById(activeId);
+            if (active) {
+                active.classList.remove('text-slate-500');
+                active.classList.add('text-brand-600', 'bg-brand-50');
+            }
+        }
+
+        function hideAllScreens() {
+            homeScreen.classList.add('hidden');
+            webtoonLibraryScreen.classList.add('hidden');
+            webtoonReaderScreen.classList.add('hidden');
+            adminScreen.classList.add('hidden');
+            levelScreen.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            feedbackModal.classList.add('hidden');
+            progressBarContainer.classList.add('hidden');
+        }
+
+        function goHome() {
+            hideAllScreens();
+            appHeader.classList.add('hidden');
+            homeScreen.classList.remove('hidden');
+            currentScreen = 'home';
+            updateBottomNav('nav-home');
+            document.getElementById('home-mascot-slot').innerHTML = getDetectiveISvg('happy');
+            document.getElementById('home-total-stars').textContent = `${getTotalStars()} / 9 ดวง`;
+            document.getElementById('home-completed-levels').textContent = `${getCompletedLevelsCount()} / 3`;
+        }
+
+        function openWebtoonLibrary() {
+            hideAllScreens();
+            appHeader.classList.remove('hidden');
+            webtoonLibraryScreen.classList.remove('hidden');
+            currentScreen = 'webtoon-library';
+            updateBottomNav('nav-webtoon');
+
+            document.getElementById('header-subtitle').textContent = 'Reading Literacy Comic';
+            document.getElementById('header-title').textContent = 'คลังเว็บตูนนักสืบ IS';
+            document.getElementById('header-stat-value').textContent = getTotalStars();
+            document.getElementById('header-stat-unit').textContent = 'ดวง';
+
+            const container = document.getElementById('webtoon-list-container');
+            container.innerHTML = webtoonsData.map(wt => `
+                <button ${wt.comingSoon ? 'disabled' : `onclick="openWebtoonReader('${wt.id}')"`} class="w-full bg-white rounded-3xl p-4 border-2 border-slate-100 hover:border-amber-300 shadow-sm active:scale-[0.98] transition text-left flex items-center gap-4 ${wt.comingSoon ? 'opacity-65' : ''}">
+                    <div class="w-16 h-20 rounded-2xl bg-gradient-to-br ${wt.coverBg} text-white flex flex-col items-center justify-center flex-shrink-0 shadow-md">
+                        <i class="fa-solid ${wt.icon} text-2xl"></i>
+                        <span class="text-[9px] font-bold mt-1 uppercase">${wt.level}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-display font-bold text-slate-900 text-sm leading-snug">${wt.title}</h3>
+                        <p class="text-xs text-slate-500 mt-1 line-clamp-2">${wt.subtitle}</p>
+                        <div class="mt-2 flex items-center gap-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${wt.comingSoon ? 'bg-slate-100 text-slate-500' : 'bg-amber-100 text-amber-700'}">
+                                ${wt.comingSoon ? 'เร็วๆ นี้' : `อ่านฟรี • ${wt.pages.length} หน้า`}
+                            </span>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-300 text-sm"></i>
+                </button>
+            `).join('');
+        }
+
+        function openWebtoonReader(id) {
+            const wt = webtoonsData.find(x => x.id === id);
+            if (!wt) return;
+
+            hideAllScreens();
+            appHeader.classList.remove('hidden');
+            webtoonReaderScreen.classList.remove('hidden');
+            currentScreen = 'webtoon-reader';
+            updateBottomNav('nav-webtoon');
+
+            document.getElementById('header-subtitle').textContent = 'โหมดอ่านแนวตั้ง';
+            document.getElementById('header-title').textContent = wt.title;
+            document.getElementById('reader-title').textContent = wt.title;
+            document.getElementById('reader-page-count').textContent = `${wt.pages.length} หน้า`;
+
+            const panelsContainer = document.getElementById('webtoon-panels-container');
+            panelsContainer.innerHTML = wt.pages.map(p => `
+                <div class="${p.bg} rounded-2xl p-4 border-2 border-white shadow-md">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] font-bold bg-slate-800 text-white px-2 py-0.5 rounded-full">หน้า ${p.num}</span>
+                        <span class="text-xs font-bold text-slate-700">${p.speaker}</span>
+                    </div>
+                    <p class="text-sm text-slate-800 leading-relaxed font-medium">${p.text}</p>
+                </div>
+            `).join('');
+
+            // Load Quiz
+            document.getElementById('webtoon-quiz-question').textContent = wt.quiz.question;
+            const fb = document.getElementById('webtoon-quiz-feedback');
+            fb.classList.add('hidden');
+            const choicesContainer = document.getElementById('webtoon-quiz-choices');
+            choicesContainer.innerHTML = wt.quiz.choices.map((c, idx) => `
+                <button onclick="answerWebtoonQuiz('${wt.id}', ${idx})" class="w-full p-3 rounded-xl border-2 border-slate-200 hover:border-amber-400 bg-slate-50 hover:bg-amber-50 text-left text-xs sm:text-sm font-medium text-slate-800 transition">
+                    ${idx + 1}. ${c}
+                </button>
+            `).join('');
+            webtoonReaderScreen.scrollTop = 0;
+        }
+
+        function answerWebtoonQuiz(wtId, choiceIdx) {
+            const wt = webtoonsData.find(x => x.id === wtId);
+            const fb = document.getElementById('webtoon-quiz-feedback');
+            fb.classList.remove('hidden');
+            if (choiceIdx === wt.quiz.answer) {
+                fb.className = 'mt-3 p-3 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+                fb.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> ${wt.quiz.explanation}`;
+            } else {
+                fb.className = 'mt-3 p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+                fb.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1"></i> ลองย้อนกลับไปอ่านหน้า 2 และหน้า 5 อีกนิด แล้วตอบใหม่นะ!`;
+            }
+        }
+
+        function openLevelSelect() {
+            hideAllScreens();
+            appHeader.classList.remove('hidden');
+            levelScreen.classList.remove('hidden');
+            currentScreen = 'level';
+            updateBottomNav('nav-game');
+
+            document.getElementById('header-subtitle').textContent = 'ภารกิจนักสืบไอเอส';
+            document.getElementById('header-title').textContent = 'เลือกระดับความยาก';
+            document.getElementById('header-stat-value').textContent = getTotalStars();
+            document.getElementById('header-stat-unit').textContent = '/ 9 ดวง';
+
+            document.getElementById('level-mascot-slot').innerHTML = getDetectiveISvg('thinking');
+            renderLevelCards();
+        }
+
+        function handleHeaderBack() {
+            if (currentScreen === 'game') {
+                openLevelSelect();
+            } else if (currentScreen === 'webtoon-reader' || currentScreen === 'admin') {
+                openWebtoonLibrary();
+            } else {
+                goHome();
+            }
+        }
+
+        // =========================================================
+        // ADMIN PANEL FUNCTIONS (เพิ่ม/ลบตอนเว็บตูน)
+        // =========================================================
+        function openAdminPanel() {
+            hideAllScreens();
+            appHeader.classList.remove('hidden');
+            adminScreen.classList.remove('hidden');
+            currentScreen = 'admin';
+            updateBottomNav('nav-webtoon');
+
+            document.getElementById('header-subtitle').textContent = 'โหมดคุณครู';
+            document.getElementById('header-title').textContent = 'จัดการคลังเว็บตูน';
+            document.getElementById('admin-msg').classList.add('hidden');
+            renderAdminEpisodeList();
+        }
+
+        function showAdminMsg(text, isSuccess = true) {
+            const msg = document.getElementById('admin-msg');
+            msg.classList.remove('hidden');
+            msg.className = isSuccess
+                ? 'p-2.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+            msg.innerHTML = `<i class="fa-solid ${isSuccess ? 'fa-circle-check' : 'fa-circle-exclamation'} mr-1"></i> ${text}`;
+        }
+
+        function saveNewEpisode() {
+            const title = document.getElementById('admin-title').value.trim();
+            const level = document.getElementById('admin-level').value;
+            const subtitle = document.getElementById('admin-subtitle').value.trim() || 'ตอนใหม่โดยคุณครู';
+            const pagesRaw = document.getElementById('admin-pages').value.trim();
+            const quizQ = document.getElementById('admin-quiz-q').value.trim();
+            const quizC0 = document.getElementById('admin-quiz-c0').value.trim();
+            const quizC1 = document.getElementById('admin-quiz-c1').value.trim();
+            const quizExp = document.getElementById('admin-quiz-exp').value.trim() || 'ยอดเยี่ยมมาก! ตอบได้ถูกต้องครับ';
+
+            if (!title || !pagesRaw || !quizQ || !quizC0 || !quizC1) {
+                showAdminMsg('กรุณากรอกช่องที่มีเครื่องหมาย * ให้ครบถ้วนนะครับ', false);
+                return;
+            }
+
+            const bgPalette = ['bg-amber-50', 'bg-indigo-50', 'bg-emerald-50', 'bg-rose-50', 'bg-sky-50'];
+            const pages = pagesRaw.split('\n').filter(line => line.trim() !== '').map((line, i) => {
+                const parts = line.split(':');
+                let speaker = 'นักสืบไอเอส';
+                let text = line.trim();
+                if (parts.length > 1) {
+                    speaker = parts[0].trim();
+                    text = parts.slice(1).join(':').trim();
+                }
+                return {
+                    num: i + 1,
+                    speaker,
+                    text,
+                    bg: bgPalette[i % bgPalette.length]
+                };
+            });
+
+            const newEp = {
+                id: 'custom_' + Date.now(),
+                isCustom: true,
+                title,
+                subtitle,
+                level,
+                coverBg: level === 'ระดับสูง' ? 'from-rose-500 to-orange-500' : (level === 'ระดับกลาง' ? 'from-indigo-500 to-purple-600' : 'from-teal-500 to-emerald-600'),
+                icon: 'fa-book-sparkles',
+                pages,
+                quiz: {
+                    question: quizQ,
+                    choices: [quizC0, quizC1],
+                    answer: 0,
+                    explanation: quizExp
+                }
+            };
+
+            webtoonsData.push(newEp);
+            const customList = webtoonsData.filter(w => w.isCustom);
+            localStorage.setItem('detective_is_custom_webtoons', JSON.stringify(customList));
+
+            // Clear form
+            document.getElementById('admin-title').value = '';
+            document.getElementById('admin-subtitle').value = '';
+            document.getElementById('admin-pages').value = '';
+            document.getElementById('admin-quiz-q').value = '';
+            document.getElementById('admin-quiz-c0').value = '';
+            document.getElementById('admin-quiz-c1').value = '';
+            document.getElementById('admin-quiz-exp').value = '';
+
+            showAdminMsg('บันทึกตอนใหม่เรียบร้อยแล้ว! กดย้อนกลับไปดูในคลังเว็บตูนได้เลย', true);
+            renderAdminEpisodeList();
+        }
+
+        function deleteCustomEpisode(id) {
+            const idx = webtoonsData.findIndex(w => w.id === id);
+            if (idx > -1) {
+                webtoonsData.splice(idx, 1);
+                const customList = webtoonsData.filter(w => w.isCustom);
+                localStorage.setItem('detective_is_custom_webtoons', JSON.stringify(customList));
+                renderAdminEpisodeList();
+                showAdminMsg('ลบตอนเรียบร้อยแล้ว', true);
+            }
+        }
+
+        function renderAdminEpisodeList() {
+            const listEl = document.getElementById('admin-episode-list');
+            listEl.innerHTML = webtoonsData.map(wt => `
+                <div class="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-800 truncate">${wt.title}</p>
+                        <p class="text-[10px] text-slate-400">${wt.level} • ${wt.isCustom ? 'เพิ่มโดยคุณครู' : 'ตอนเริ่มต้นของระบบ'}</p>
+                    </div>
+                    ${wt.isCustom ? `
+                        <button onclick="deleteCustomEpisode('${wt.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold flex-shrink-0">
+                            <i class="fa-solid fa-trash"></i> ลบ
+                        </button>
+                    ` : `<span class="text-[10px] text-slate-400 bg-slate-100 px-2 py-1 rounded-lg flex-shrink-0">ล็อก</span>`}
+                </div>
+            `).join('');
+        }
+
+        function renderLevelCards() {
+            const container = document.getElementById('level-cards-container');
+            container.innerHTML = Object.values(levelsData).map(lvl => {
+                const earned = progressData[lvl.key] || 0;
+                const starsHtml = [1, 2, 3].map(i =>
+                    `<i class="fa-solid fa-star text-base ${i <= earned ? 'text-amber-400' : 'text-slate-200'}"></i>`
+                ).join('');
+
+                return `
+                <button onclick="startLevel('${lvl.key}')" class="w-full bg-white rounded-3xl p-4 border-2 ${lvl.btnBorder} shadow-sm active:scale-[0.98] transition text-left flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl ${lvl.badgeClass} flex items-center justify-center text-2xl flex-shrink-0 shadow-inner">
+                        <i class="fa-solid ${lvl.icon}"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-display font-bold text-slate-900 text-base">${lvl.title}</h3>
+                            <div class="flex items-center gap-0.5">${starsHtml}</div>
+                        </div>
+                        <p class="text-xs font-semibold text-brand-600">${lvl.rankName}</p>
+                        <p class="text-xs text-slate-500 mt-0.5 leading-snug">${lvl.desc}</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-300 text-sm"></i>
+                </button>`;
+            }).join('');
+        }
+
+        // Game Flow
+        function startLevel(levelKey) {
+            currentLevelKey = levelKey;
+            currentMissionIdx = 0;
+            levelStarsEarned = 0;
+
+            hideAllScreens();
+            appHeader.classList.remove('hidden');
+            progressBarContainer.classList.remove('hidden');
+            gameScreen.classList.remove('hidden');
+            currentScreen = 'game';
+
+            renderMission();
+        }
+
+        function renderMission() {
+            const lvl = levelsData[currentLevelKey];
+            const m = lvl.missions[currentMissionIdx];
+
+            // Header Update
+            document.getElementById('header-subtitle').textContent = `${lvl.title} • ${lvl.rankName}`;
+            document.getElementById('header-title').textContent = `ด่าน ${currentMissionIdx + 1} / ${lvl.missions.length}`;
+            document.getElementById('header-stat-value').textContent = levelStarsEarned;
+            document.getElementById('header-stat-unit').textContent = 'ดวง';
+
+            document.getElementById('progress-bar').style.width = `${((currentMissionIdx + 1) / lvl.missions.length) * 100}%`;
+
+            // Post Card Update
+            const badgeEl = document.getElementById('mission-badge');
+            badgeEl.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${lvl.badgeClass}`;
+            badgeEl.innerHTML = `<i class="fa-solid fa-folder-open"></i> ${m.badge}`;
+
+            const avatar = document.getElementById('post-avatar');
+            avatar.className = `w-11 h-11 rounded-full flex items-center justify-center text-white text-lg font-bold shadow-sm flex-shrink-0 ${m.avatarBg}`;
+            avatar.innerHTML = `<i class="fa-solid ${m.avatarIcon}"></i>`;
+
+            document.getElementById('post-author').textContent = m.author;
+            document.getElementById('post-meta').innerHTML = `${m.meta} • <i class="fa-solid fa-earth-americas"></i>`;
+            document.getElementById('post-verified').classList.toggle('hidden', !m.verified);
+
+            document.getElementById('post-headline').textContent = m.headline;
+            document.getElementById('post-body').textContent = m.body;
+
+            const visualEl = document.getElementById('post-visual');
+            visualEl.className = `mx-4 mb-3 rounded-2xl p-4 flex items-center gap-3.5 border ${m.visualBg}`;
+            visualEl.innerHTML = `
+                <div class="w-12 h-12 rounded-xl bg-white/80 flex items-center justify-center text-2xl shadow-sm flex-shrink-0">
+                    <i class="fa-solid ${m.visualIcon}"></i>
+                </div>
+                <div class="min-w-0">
+                    <p class="font-bold text-sm leading-snug">${m.visualTitle}</p>
+                    <p class="text-xs opacity-80 mt-0.5 truncate">${m.visualSub}</p>
+                </div>
+            `;
+
+            document.getElementById('post-likes').textContent = m.likes;
+            document.getElementById('post-comments').textContent = m.comments;
+            document.getElementById('post-shares').textContent = m.shares;
+
+            // Reset Clue Box
+            const clueBox = document.getElementById('clue-box');
+            const clueBtn = document.getElementById('clue-btn');
+            clueBox.classList.add('hidden');
+            clueBtn.classList.add('clue-pulse');
+            document.getElementById('clue-btn-text').textContent = 'ให้ “นักสืบไอเอส” ช่วยส่องเบาะแส';
+            document.getElementById('clue-mascot-slot').innerHTML = getDetectiveISvg('thinking');
+            document.getElementById('clue-list').innerHTML = m.clues.map(c => `<li>${c}</li>`).join('');
+
+            gameScreen.scrollTop = 0;
+        }
+
+        function toggleClue() {
+            const clueBox = document.getElementById('clue-box');
+            const clueBtn = document.getElementById('clue-btn');
+            const textEl = document.getElementById('clue-btn-text');
+
+            if (clueBox.classList.contains('hidden')) {
+                clueBox.classList.remove('hidden');
+                clueBtn.classList.remove('clue-pulse');
+                textEl.textContent = 'ซ่อนเบาะแสจากนักสืบไอเอส';
+            } else {
+                clueBox.classList.add('hidden');
+                textEl.textContent = 'ให้ “นักสืบไอเอส” ช่วยส่องเบาะแส';
+            }
+        }
+
+        function submitAnswer(choice) {
+            const lvl = levelsData[currentLevelKey];
+            const m = lvl.missions[currentMissionIdx];
+            const isCorrect = (choice === m.correctAnswer);
+
+            const mascotSlot = document.getElementById('fb-mascot-slot');
+            const titleEl = document.getElementById('fb-title');
+            const pointsEl = document.getElementById('fb-points');
+
+            if (isCorrect) {
+                levelStarsEarned += 1;
+                document.getElementById('header-stat-value').textContent = levelStarsEarned;
+                mascotSlot.innerHTML = getDetectiveISvg('happy');
+                titleEl.textContent = 'สุดยอด! จับโป๊ะได้แม่นมาก';
+                titleEl.className = 'font-display text-xl font-bold text-emerald-700';
+                pointsEl.textContent = 'ได้รับ +1 ดาวภารกิจ';
+                pointsEl.className = 'text-sm font-bold mt-0.5 text-amber-600';
+            } else {
+                mascotSlot.innerHTML = getDetectiveISvg('surprised');
+                titleEl.textContent = 'เกือบโดนหลอกแล้ว! มาดูเฉลยกัน';
+                titleEl.className = 'font-display text-xl font-bold text-rose-600';
+                pointsEl.textContent = 'เก็บไว้เป็นบทเรียนรอบหน้านะ';
+                pointsEl.className = 'text-xs font-medium mt-0.5 text-slate-500';
+            }
+
+            document.getElementById('fb-correct-label').textContent = m.correctLabel;
+            document.getElementById('fb-explanation').textContent = m.explanation;
+            document.getElementById('fb-tip').textContent = m.tip;
+
+            const nextBtn = document.getElementById('fb-next-btn');
+            nextBtn.innerHTML = currentMissionIdx === lvl.missions.length - 1
+                ? '<span>ดูสรุปผลการสืบสวน</span> <i class="fa-solid fa-trophy"></i>'
+                : '<span>ไปด่านถัดไป</span> <i class="fa-solid fa-arrow-right"></i>';
+
+            feedbackModal.classList.remove('hidden');
+        }
+
+        function nextMission() {
+            feedbackModal.classList.add('hidden');
+            currentMissionIdx++;
+            if (currentMissionIdx < levelsData[currentLevelKey].missions.length) {
+                renderMission();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            hideAllScreens();
+            appHeader.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            currentScreen = 'result';
+
+            // Save best stars for this level
+            if (levelStarsEarned > (progressData[currentLevelKey] || 0)) {
+                progressData[currentLevelKey] = levelStarsEarned;
+                saveProgress();
+            }
+
+            const lvl = levelsData[currentLevelKey];
+            document.getElementById('result-level-label').textContent = `${lvl.title} • ${lvl.rankName}`;
+
+            const starsEl = document.getElementById('result-stars');
+            starsEl.innerHTML = [1, 2, 3].map(i =>
+                `<i class="fa-solid fa-star ${i <= levelStarsEarned ? 'text-amber-400 drop-shadow-sm' : 'text-slate-200'}"></i>`
+            ).join('');
+
+            const mascotSlot = document.getElementById('result-mascot-slot');
+            const rankEl = document.getElementById('result-rank');
+            const msgEl = document.getElementById('result-message');
+
+            if (levelStarsEarned === 3) {
+                mascotSlot.innerHTML = getDetectiveISvg('happy');
+                rankEl.textContent = 'ภารกิจสำเร็จสมบูรณ์แบบ!';
+                msgEl.textContent = 'คุณผ่านระดับนี้แบบเต็ม 3 ดาว เก่งสุดๆ ไปเลย!';
+            } else if (levelStarsEarned === 2) {
+                mascotSlot.innerHTML = getDetectiveISvg('happy');
+                rankEl.textContent = 'ทำได้ดีมาก นักสืบ!';
+                msgEl.textContent = 'เกือบเต็มแล้ว ลองใช้แว่นขยายส่องเบาะแสอีกนิดนะ';
+            } else {
+                mascotSlot.innerHTML = getDetectiveISvg('thinking');
+                rankEl.textContent = 'ฝึกฝนอีกนิดเก่งแน่นอน!';
+                msgEl.textContent = 'ทบทวน Checklist ด้านล่างแล้วมาลองแก้ตัวใหม่อีกครั้ง';
+            }
+        }
+
+        // Start App
+        window.onload = function () {
+            goHome();
+        };
+    </script>
+</body>
+</html>
